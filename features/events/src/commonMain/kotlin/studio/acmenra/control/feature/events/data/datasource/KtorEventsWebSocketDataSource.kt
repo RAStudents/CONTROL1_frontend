@@ -238,7 +238,11 @@ internal class HeartbeatTracker(
 @OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)
 class KtorEventsWebSocketDataSource(
     private val realtimeClient: HttpClient,
-    private val json: Json = Json { ignoreUnknownKeys = true },
+    internal val json: Json =
+        Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        },
     private val wsEndpointBase: String = "",
 ) : EventsWebSocketDataSource {
     private sealed interface OutgoingMessage {

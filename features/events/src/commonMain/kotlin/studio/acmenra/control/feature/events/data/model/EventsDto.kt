@@ -129,19 +129,19 @@ data class MarkErroneousRequestDto(
 
 @Serializable
 data class EventsExportFiltersDto(
-    @SerialName("search_id") val searchId: String? = null,
-    @SerialName("from") val from: String? = null,
-    @SerialName("to") val to: String? = null,
-    @SerialName("event_type_ids") val eventTypeIds: List<String> = emptyList(),
-    @SerialName("device_ids") val deviceIds: List<String> = emptyList(),
-    @SerialName("validity") val validity: String = "ALL",
+    @SerialName("search_id") val searchId: String?,
+    @SerialName("from") val from: String?,
+    @SerialName("to") val to: String?,
+    @SerialName("event_type_ids") val eventTypeIds: List<String>,
+    @SerialName("device_ids") val deviceIds: List<String>,
+    @SerialName("validity") val validity: String,
 )
 
 @Serializable
 data class CreateExportRequestDto(
     @SerialName("filters") val filters: EventsExportFiltersDto,
-    @SerialName("include_media_links") val includeMediaLinks: Boolean = false,
-    @SerialName("format_preset") val formatPreset: String = "EXCEL_SEMICOLON_BOM",
+    @SerialName("include_media_links") val includeMediaLinks: Boolean,
+    @SerialName("format_preset") val formatPreset: String,
 )
 
 @Serializable

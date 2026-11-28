@@ -33,9 +33,9 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 const val MOCK_VIDEO_URL =
-    "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_1MB.mp4"
+    "http://localhost:9091/Big_Buck_Bunny_720_10s_1MB%20%281%29.mp4"
 const val MOCK_PREVIEW_URL =
-    "https://24ai.tech/wp-content/uploads/sites/4/2023/10/01_clothes_1_foto-walmart-2-scaled.jpg"
+    "http://localhost:9091/yW-ONjCv0j6Wwji9MOZOtw.jpg"
 
 class MockEventsDataStore {
     private val mutex = Mutex()

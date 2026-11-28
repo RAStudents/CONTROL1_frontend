@@ -203,7 +203,15 @@ class MockEventsDataSourceTest {
             // 1. First export: with media links
             val req1 =
                 CreateExportRequestDto(
-                    filters = EventsExportFiltersDto(),
+                    filters =
+                        EventsExportFiltersDto(
+                            searchId = null,
+                            from = null,
+                            to = null,
+                            eventTypeIds = emptyList(),
+                            deviceIds = emptyList(),
+                            validity = "ALL",
+                        ),
                     includeMediaLinks = true,
                     formatPreset = "EXCEL_SEMICOLON_BOM",
                 )
@@ -222,7 +230,15 @@ class MockEventsDataSourceTest {
             // 2. Second export: without media links, must have unique exportId
             val req2 =
                 CreateExportRequestDto(
-                    filters = EventsExportFiltersDto(),
+                    filters =
+                        EventsExportFiltersDto(
+                            searchId = null,
+                            from = null,
+                            to = null,
+                            eventTypeIds = emptyList(),
+                            deviceIds = emptyList(),
+                            validity = "ALL",
+                        ),
                     includeMediaLinks = false,
                     formatPreset = "STANDARD_COMMA_UTF8",
                 )

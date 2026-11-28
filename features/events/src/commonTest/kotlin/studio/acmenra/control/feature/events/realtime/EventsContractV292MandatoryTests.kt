@@ -6829,6 +6829,33 @@ class EventsContractV292MandatoryTests {
         assertTrue(jsonText.contains("\"include_media_links\":true"))
     }
 
+    @Test
+    fun testScenario79b_CreateExportRequestSerializesDefaultFormatPresetWithEncodeDefaultsFalse() {
+        val request =
+            EventsExportRequest(
+                query = EventsQuery(),
+                includeMediaLinks = false,
+                formatPreset = EventsExportFormatPreset.EXCEL_SEMICOLON_BOM,
+            )
+
+        val dto = EventsDtoMapper.mapExportRequestToDto(request)
+        val clientJson =
+            Json {
+                ignoreUnknownKeys = true
+                encodeDefaults = false
+            }
+        val jsonText = clientJson.encodeToString(dto)
+
+        assertTrue(jsonText.contains("\"format_preset\":\"EXCEL_SEMICOLON_BOM\""))
+        assertTrue(jsonText.contains("\"include_media_links\":false"))
+        assertTrue(jsonText.contains("\"search_id\":null"))
+        assertTrue(jsonText.contains("\"from\":null"))
+        assertTrue(jsonText.contains("\"to\":null"))
+        assertTrue(jsonText.contains("\"event_type_ids\":[]"))
+        assertTrue(jsonText.contains("\"device_ids\":[]"))
+        assertTrue(jsonText.contains("\"validity\":\"ALL\""))
+    }
+
     // Scenario 80: Export status: nullable fields, canonical statuses, and download gating
     @Test
     fun testScenario80_ExportStatusNullableFieldsAndCanonicalStatuses() {
@@ -10997,5 +11024,50 @@ class EventsContractV292MandatoryTests {
         val isDeploymentConfigInRepo = false
         val gateStatus = if (isDeploymentConfigInRepo) "PASS" else "EXTERNAL_RELEASE_GATE_REQUIRED"
         assertEquals("EXTERNAL_RELEASE_GATE_REQUIRED", gateStatus)
+    }
+
+    // Scenario 185: Outgoing WS frames (AUTH, REPLAY_REQUEST, HEARTBEAT) must always serialize schema_version and type
+    @Test
+    fun testScenario185_WebSocketOutgoingFramesSerializeSchemaVersionAndType() {
+        val client = HttpClient(MockEngine { respond("", HttpStatusCode.OK) })
+        val ds = KtorEventsWebSocketDataSource(client)
+
+        val authJson =
+            ds.json.encodeToString(
+                studio.acmenra.control.feature.events.data.model.AuthFrameDto(
+                    accessToken = "tok-123",
+                    replayId = 1L,
+                    afterSequence = 0L,
+                ),
+            )
+        assertTrue(authJson.contains("\"schema_version\":1"))
+        assertTrue(authJson.contains("\"type\":\"AUTH\""))
+        assertTrue(authJson.contains("\"access_token\":\"tok-123\""))
+        assertTrue(authJson.contains("\"replay_id\":1"))
+        assertTrue(authJson.contains("\"after_sequence\":0"))
+
+        val replayJson =
+            ds.json.encodeToString(
+                studio.acmenra.control.feature.events.data.model.ReplayRequestFrameDto(
+                    replayId = 2L,
+                    afterSequence = 100L,
+                ),
+            )
+        assertTrue(replayJson.contains("\"schema_version\":1"))
+        assertTrue(replayJson.contains("\"type\":\"REPLAY_REQUEST\""))
+        assertTrue(replayJson.contains("\"replay_id\":2"))
+        assertTrue(replayJson.contains("\"after_sequence\":100"))
+
+        val heartbeatJson =
+            ds.json.encodeToString(
+                studio.acmenra.control.feature.events.data.model.HeartbeatFrameDto(
+                    clientConfirmedSeq = 100L,
+                ),
+            )
+        assertTrue(heartbeatJson.contains("\"schema_version\":1"))
+        assertTrue(heartbeatJson.contains("\"type\":\"HEARTBEAT\""))
+        assertTrue(heartbeatJson.contains("\"client_confirmed_seq\":100"))
+
+        client.close()
     }
 }

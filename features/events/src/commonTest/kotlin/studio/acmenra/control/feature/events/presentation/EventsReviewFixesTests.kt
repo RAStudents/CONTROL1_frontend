@@ -658,13 +658,29 @@ class EventsReviewFixesTests {
             val store = MockEventsDataStore()
             val request1 =
                 CreateExportRequestDto(
-                    filters = EventsExportFiltersDto(validity = "VALID"),
+                    filters =
+                        EventsExportFiltersDto(
+                            searchId = null,
+                            from = null,
+                            to = null,
+                            eventTypeIds = emptyList(),
+                            deviceIds = emptyList(),
+                            validity = "VALID",
+                        ),
                     includeMediaLinks = false,
                     formatPreset = "STANDARD_COMMA_UTF8",
                 )
             val request2 =
                 CreateExportRequestDto(
-                    filters = EventsExportFiltersDto(validity = "ERRONEOUS"),
+                    filters =
+                        EventsExportFiltersDto(
+                            searchId = null,
+                            from = null,
+                            to = null,
+                            eventTypeIds = emptyList(),
+                            deviceIds = emptyList(),
+                            validity = "ERRONEOUS",
+                        ),
                     includeMediaLinks = false,
                     formatPreset = "STANDARD_COMMA_UTF8",
                 )
@@ -710,7 +726,15 @@ class EventsReviewFixesTests {
             val store = MockEventsDataStore()
             val request =
                 CreateExportRequestDto(
-                    filters = EventsExportFiltersDto(),
+                    filters =
+                        EventsExportFiltersDto(
+                            searchId = null,
+                            from = null,
+                            to = null,
+                            eventTypeIds = emptyList(),
+                            deviceIds = emptyList(),
+                            validity = "ALL",
+                        ),
                     includeMediaLinks = false,
                     formatPreset = "STANDARD_COMMA_UTF8",
                 )

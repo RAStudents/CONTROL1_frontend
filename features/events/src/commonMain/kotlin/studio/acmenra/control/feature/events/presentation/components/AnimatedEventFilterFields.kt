@@ -46,6 +46,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,8 +96,17 @@ internal fun EventIdOutlinedField(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shortcutHolder = LocalShortcutBridgeHolder.current
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    LaunchedEffect(isFocused, shortcutHolder) {
+        shortcutHolder?.isTextInputFocused = isFocused
+    }
+    DisposableEffect(shortcutHolder) {
+        onDispose {
+            shortcutHolder?.isTextInputFocused = false
+        }
+    }
     val focusManager = LocalFocusManager.current
     val leadingTint by animateColorAsState(
         targetValue = if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,

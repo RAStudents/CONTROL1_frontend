@@ -41,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
@@ -70,13 +72,11 @@ import studio.acmenra.control.core.ui.generated.resources.events_validity_all
 import studio.acmenra.control.core.ui.generated.resources.events_validity_erroneous_only
 import studio.acmenra.control.core.ui.generated.resources.events_validity_valid_only
 import studio.acmenra.control.core.ui.generated.resources.events_viewer_id_copied
-import studio.acmenra.control.core.ui.generated.resources.events_viewer_placeholder
 import studio.acmenra.control.core.ui.generated.resources.ic_bar_chart
 import studio.acmenra.control.core.ui.generated.resources.ic_download
 import studio.acmenra.control.core.ui.generated.resources.ic_expand_less
 import studio.acmenra.control.core.ui.generated.resources.ic_expand_more
 import studio.acmenra.control.core.ui.generated.resources.ic_tune
-import studio.acmenra.control.core.ui.generated.resources.ic_videocam
 import studio.acmenra.control.core.ui.generated.resources.nav_item_events
 import studio.acmenra.control.core.ui.notice.Notice
 import studio.acmenra.control.core.ui.notice.NoticeController
@@ -98,6 +98,8 @@ import studio.acmenra.control.feature.events.presentation.components.EventsFilte
 import studio.acmenra.control.feature.events.presentation.components.EventsList
 import studio.acmenra.control.feature.events.presentation.components.EventsListPresentationState
 import studio.acmenra.control.feature.events.presentation.components.EventsSummaryExportSlot
+import studio.acmenra.control.feature.events.presentation.components.LocalShortcutBridgeHolder
+import studio.acmenra.control.feature.events.presentation.components.ShortcutBridgeHolder
 import studio.acmenra.control.feature.events.presentation.platform.ExternalMediaOpener
 
 @Composable
@@ -287,151 +289,194 @@ fun EventsScreen(
         actions = topBarActions,
     )
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val listState = rememberSaveable(state.feedScopeKey, saver = LazyListState.Saver) { LazyListState() }
-        val presentationState = remember(state.feedScopeKey) { EventsListPresentationState() }
-        val usableContentWidth = maxWidth - AmberDimens.ScreenMargin * 2
-        val layoutMode =
-            calculateEventsLayoutMode(
-                windowWidth = windowWidth,
-                usableContentWidth = usableContentWidth,
-            )
+    val shortcutBridgeHolder = remember { ShortcutBridgeHolder() }
+    val isModalOpen =
+        state.isDatePickerOpen ||
+            state.erroneousConfirmationEventId != null ||
+            state.isFilterDialogOpen
 
-        when (layoutMode) {
-            EventsLayoutMode.Wide -> {
-                WideEventsLayout(
-                    state = state,
-                    listState = listState,
-                    presentationState = presentationState,
-                    businessTimeZone = businessTimeZone,
-                    onSearchIdChanged = onSearchIdChanged,
-                    onSearchIdCommitted = onSearchIdCommitted ?: onSearchIdChanged,
-                    onOpenDatePicker = onOpenDatePicker,
-                    onResetDate = onResetDate ?: {},
-                    onEventTypesApplied = onEventTypesApplied ?: {},
-                    onDevicesApplied = onDevicesApplied ?: {},
-                    onResetFilters = onResetFilters,
-                    onRefresh = onRefresh,
-                    onSelectEvent = onSelectEvent,
-                    onAcknowledgeEvent = onAcknowledgeEvent,
-                    onLoadNextPage = onLoadNextPage,
-                    onViewportAtTop = onViewportAtTop,
-                    onFlushPendingNewer = onFlushPendingNewer,
-                    onCopyEventId = onCopyEventId,
-                    onRequestMarkErroneous = onRequestMarkErroneous,
-                    onConfirmMarkErroneous = onConfirmMarkErroneous,
-                    onCancelMarkErroneous = onCancelMarkErroneous,
-                    onFormatPresetChanged = onFormatPresetChanged,
-                    onIncludeMediaLinksChanged = onIncludeMediaLinksChanged,
-                    onStartExport = onStartExport,
-                    onDownloadExport = onDownloadExport,
-                    onOpenVideo = onOpenVideo,
-                    onOffscreenLiveEventsDetected = onOffscreenLiveEventsDetected,
-                    onLiveDeltaRegistered = onLiveDeltaRegistered,
-                    onRefreshPendingHistory = onRefreshPendingHistory,
+    CompositionLocalProvider(LocalShortcutBridgeHolder provides shortcutBridgeHolder) {
+        BoxWithConstraints(
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .onPreviewKeyEvent { event ->
+                        shortcutBridgeHolder.handleKeyEvent(
+                            event = event,
+                            isModalOpen = isModalOpen,
+                        )
+                    },
+        ) {
+            val listState = rememberSaveable(state.feedScopeKey, saver = LazyListState.Saver) { LazyListState() }
+            val presentationState = remember(state.feedScopeKey) { EventsListPresentationState() }
+            val usableContentWidth = maxWidth - AmberDimens.ScreenMargin * 2
+            val layoutMode =
+                calculateEventsLayoutMode(
+                    windowWidth = windowWidth,
+                    usableContentWidth = usableContentWidth,
                 )
-            }
-            EventsLayoutMode.Medium -> {
-                MediumEventsLayout(
-                    state = state,
-                    listState = listState,
-                    presentationState = presentationState,
-                    businessTimeZone = businessTimeZone,
-                    onSearchIdChanged = onSearchIdChanged,
-                    onSearchIdCommitted = onSearchIdCommitted ?: onSearchIdChanged,
-                    onOpenDatePicker = onOpenDatePicker,
-                    onResetDate = onResetDate ?: {},
-                    onEventTypesApplied = onEventTypesApplied ?: {},
-                    onDevicesApplied = onDevicesApplied ?: {},
-                    onResetFilters = onResetFilters,
-                    onRefresh = onRefresh,
-                    onSelectEvent = onSelectEvent,
-                    onAcknowledgeEvent = onAcknowledgeEvent,
-                    onLoadNextPage = onLoadNextPage,
-                    onViewportAtTop = onViewportAtTop,
-                    onFlushPendingNewer = onFlushPendingNewer,
-                    onCopyEventId = onCopyEventId,
-                    onRequestMarkErroneous = onRequestMarkErroneous,
-                    onConfirmMarkErroneous = onConfirmMarkErroneous,
-                    onCancelMarkErroneous = onCancelMarkErroneous,
-                    onFormatPresetChanged = onFormatPresetChanged,
-                    onIncludeMediaLinksChanged = onIncludeMediaLinksChanged,
-                    onStartExport = onStartExport,
-                    onDownloadExport = onDownloadExport,
-                    onOpenVideo = onOpenVideo,
-                    onOffscreenLiveEventsDetected = onOffscreenLiveEventsDetected,
-                    onLiveDeltaRegistered = onLiveDeltaRegistered,
-                    onRefreshPendingHistory = onRefreshPendingHistory,
-                )
-            }
-            EventsLayoutMode.Compact -> {
-                CompactEventsLayout(
-                    state = state,
-                    listState = listState,
-                    presentationState = presentationState,
-                    businessTimeZone = businessTimeZone,
-                    onSearchIdChanged = onSearchIdChanged,
-                    onSearchIdCommitted = onSearchIdCommitted ?: onSearchIdChanged,
-                    onOpenDatePicker = onOpenDatePicker,
-                    onResetDate = onResetDate ?: {},
-                    onEventTypesApplied = onEventTypesApplied ?: {},
-                    onDevicesApplied = onDevicesApplied ?: {},
-                    onOpenFilterDialog = onOpenFilterDialog,
-                    onCloseFilterDialog = onCloseFilterDialog,
-                    onResetFilters = onResetFilters,
-                    onRefresh = onRefresh,
-                    onSelectEvent = onSelectEvent,
-                    onCloseViewerCompact = onCloseViewerCompact,
-                    onAcknowledgeEvent = onAcknowledgeEvent,
-                    onLoadNextPage = onLoadNextPage,
-                    onViewportAtTop = onViewportAtTop,
-                    onFlushPendingNewer = onFlushPendingNewer,
-                    onCopyEventId = onCopyEventId,
-                    onRequestMarkErroneous = onRequestMarkErroneous,
-                    onConfirmMarkErroneous = onConfirmMarkErroneous,
-                    onCancelMarkErroneous = onCancelMarkErroneous,
-                    onFormatPresetChanged = onFormatPresetChanged,
-                    onIncludeMediaLinksChanged = onIncludeMediaLinksChanged,
-                    onStartExport = onStartExport,
-                    onDownloadExport = onDownloadExport,
-                    onOpenVideo = onOpenVideo,
-                    onOffscreenLiveEventsDetected = onOffscreenLiveEventsDetected,
-                    onLiveDeltaRegistered = onLiveDeltaRegistered,
-                    onRefreshPendingHistory = onRefreshPendingHistory,
-                )
-            }
-        }
 
-        // Date Picker Dialog
-        if (state.isDatePickerOpen) {
-            val hasDateFilter = state.filter.dateFrom != null || state.filter.dateTo != null
-            val parsedSelection: DateSelection? =
-                remember(state.filter.dateFrom, state.filter.dateTo, businessTimeZone) {
-                    if (businessTimeZone != null && hasDateFilter) {
-                        try {
-                            DateFilterUtils.utcBoundsToDateSelection(
-                                dateFrom = state.filter.dateFrom,
-                                dateTo = state.filter.dateTo,
-                                businessTimeZone = businessTimeZone,
-                            )
-                        } catch (_: Exception) {
+            when (layoutMode) {
+                EventsLayoutMode.Wide -> {
+                    WideEventsLayout(
+                        state = state,
+                        listState = listState,
+                        presentationState = presentationState,
+                        businessTimeZone = businessTimeZone,
+                        onSearchIdChanged = onSearchIdChanged,
+                        onSearchIdCommitted = onSearchIdCommitted ?: onSearchIdChanged,
+                        onOpenDatePicker = onOpenDatePicker,
+                        onResetDate = onResetDate ?: {},
+                        onEventTypesApplied = onEventTypesApplied ?: {},
+                        onDevicesApplied = onDevicesApplied ?: {},
+                        onResetFilters = onResetFilters,
+                        onRefresh = onRefresh,
+                        onSelectEvent = onSelectEvent,
+                        onAcknowledgeEvent = onAcknowledgeEvent,
+                        onLoadNextPage = onLoadNextPage,
+                        onViewportAtTop = onViewportAtTop,
+                        onFlushPendingNewer = onFlushPendingNewer,
+                        onCopyEventId = onCopyEventId,
+                        onRequestMarkErroneous = onRequestMarkErroneous,
+                        onConfirmMarkErroneous = onConfirmMarkErroneous,
+                        onCancelMarkErroneous = onCancelMarkErroneous,
+                        onFormatPresetChanged = onFormatPresetChanged,
+                        onIncludeMediaLinksChanged = onIncludeMediaLinksChanged,
+                        onStartExport = onStartExport,
+                        onDownloadExport = onDownloadExport,
+                        onOpenVideo = onOpenVideo,
+                        onOffscreenLiveEventsDetected = onOffscreenLiveEventsDetected,
+                        onLiveDeltaRegistered = onLiveDeltaRegistered,
+                        onRefreshPendingHistory = onRefreshPendingHistory,
+                    )
+                }
+                EventsLayoutMode.Medium -> {
+                    MediumEventsLayout(
+                        state = state,
+                        listState = listState,
+                        presentationState = presentationState,
+                        businessTimeZone = businessTimeZone,
+                        onSearchIdChanged = onSearchIdChanged,
+                        onSearchIdCommitted = onSearchIdCommitted ?: onSearchIdChanged,
+                        onOpenDatePicker = onOpenDatePicker,
+                        onResetDate = onResetDate ?: {},
+                        onEventTypesApplied = onEventTypesApplied ?: {},
+                        onDevicesApplied = onDevicesApplied ?: {},
+                        onResetFilters = onResetFilters,
+                        onRefresh = onRefresh,
+                        onSelectEvent = onSelectEvent,
+                        onAcknowledgeEvent = onAcknowledgeEvent,
+                        onLoadNextPage = onLoadNextPage,
+                        onViewportAtTop = onViewportAtTop,
+                        onFlushPendingNewer = onFlushPendingNewer,
+                        onCopyEventId = onCopyEventId,
+                        onRequestMarkErroneous = onRequestMarkErroneous,
+                        onConfirmMarkErroneous = onConfirmMarkErroneous,
+                        onCancelMarkErroneous = onCancelMarkErroneous,
+                        onFormatPresetChanged = onFormatPresetChanged,
+                        onIncludeMediaLinksChanged = onIncludeMediaLinksChanged,
+                        onStartExport = onStartExport,
+                        onDownloadExport = onDownloadExport,
+                        onOpenVideo = onOpenVideo,
+                        onOffscreenLiveEventsDetected = onOffscreenLiveEventsDetected,
+                        onLiveDeltaRegistered = onLiveDeltaRegistered,
+                        onRefreshPendingHistory = onRefreshPendingHistory,
+                    )
+                }
+                EventsLayoutMode.Compact -> {
+                    CompactEventsLayout(
+                        state = state,
+                        listState = listState,
+                        presentationState = presentationState,
+                        businessTimeZone = businessTimeZone,
+                        onSearchIdChanged = onSearchIdChanged,
+                        onSearchIdCommitted = onSearchIdCommitted ?: onSearchIdChanged,
+                        onOpenDatePicker = onOpenDatePicker,
+                        onResetDate = onResetDate ?: {},
+                        onEventTypesApplied = onEventTypesApplied ?: {},
+                        onDevicesApplied = onDevicesApplied ?: {},
+                        onOpenFilterDialog = onOpenFilterDialog,
+                        onCloseFilterDialog = onCloseFilterDialog,
+                        onResetFilters = onResetFilters,
+                        onRefresh = onRefresh,
+                        onSelectEvent = onSelectEvent,
+                        onAcknowledgeEvent = onAcknowledgeEvent,
+                        onLoadNextPage = onLoadNextPage,
+                        onViewportAtTop = onViewportAtTop,
+                        onFlushPendingNewer = onFlushPendingNewer,
+                        onFormatPresetChanged = onFormatPresetChanged,
+                        onIncludeMediaLinksChanged = onIncludeMediaLinksChanged,
+                        onStartExport = onStartExport,
+                        onDownloadExport = onDownloadExport,
+                        onOffscreenLiveEventsDetected = onOffscreenLiveEventsDetected,
+                        onLiveDeltaRegistered = onLiveDeltaRegistered,
+                        onRefreshPendingHistory = onRefreshPendingHistory,
+                    )
+                }
+            }
+
+            // Compact Viewer Modal (only shown in Compact mode)
+            if (layoutMode == EventsLayoutMode.Compact && state.isViewerOpenInCompact && state.selectedEvent != null) {
+                val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                ModalBottomSheet(
+                    onDismissRequest = { onSelectEvent(null) },
+                    sheetState = sheetState,
+                ) {
+                    EventViewer(
+                        event = state.selectedEvent,
+                        canAcknowledge = state.access.canAcknowledge,
+                        isMarkingErroneous = state.isMarkingErroneous,
+                        isConfirmationOpen = state.erroneousConfirmationEventId != null,
+                        confirmationTarget = state.confirmationTarget,
+                        timeZone = businessTimeZone,
+                        onCopyId = onCopyEventId,
+                        onRequestMarkErroneous = onRequestMarkErroneous,
+                        onConfirmMarkErroneous = onConfirmMarkErroneous,
+                        onCancelMarkErroneous = onCancelMarkErroneous,
+                        onCloseCompact = { onSelectEvent(null) },
+                        onOpenVideo = onOpenVideo,
+                    )
+                }
+            }
+
+            // Synchronize compact viewer state when layout is not Compact (e.g., resize to Medium/Wide or event selected in desktop)
+            LaunchedEffect(layoutMode, state.isViewerOpenInCompact) {
+                if (layoutMode != EventsLayoutMode.Compact && state.isViewerOpenInCompact) {
+                    onCloseViewerCompact()
+                }
+            }
+
+            // Date Picker Dialog
+            if (state.isDatePickerOpen) {
+                val hasDateFilter = state.filter.dateFrom != null || state.filter.dateTo != null
+                val parsedSelection: DateSelection? =
+                    remember(state.filter.dateFrom, state.filter.dateTo, businessTimeZone) {
+                        if (businessTimeZone != null && hasDateFilter) {
+                            try {
+                                DateFilterUtils.utcBoundsToDateSelection(
+                                    dateFrom = state.filter.dateFrom,
+                                    dateTo = state.filter.dateTo,
+                                    businessTimeZone = businessTimeZone,
+                                )
+                            } catch (_: Exception) {
+                                null
+                            }
+                        } else if (!hasDateFilter) {
+                            DateSelection.All
+                        } else {
                             null
                         }
-                    } else if (!hasDateFilter) {
-                        DateSelection.All
-                    } else {
-                        null
                     }
-                }
-            val isCustomInterval = hasDateFilter && parsedSelection == null
-            EventsDatePickerDialog(
-                initialSelection = parsedSelection ?: DateSelection.All,
-                isCustomInterval = isCustomInterval,
-                timeZone = businessTimeZone,
-                onDismissRequest = onCloseDatePicker,
-                onApply = onDateSelectionChanged,
-                onReset = onResetDate ?: { onDateSelectionChanged(DateSelection.All) },
-            )
+                val isCustomInterval = hasDateFilter && parsedSelection == null
+                EventsDatePickerDialog(
+                    initialSelection = parsedSelection ?: DateSelection.All,
+                    isCustomInterval = isCustomInterval,
+                    timeZone = businessTimeZone,
+                    onDismissRequest = onCloseDatePicker,
+                    onApply = onDateSelectionChanged,
+                    onReset = onResetDate ?: { onDateSelectionChanged(DateSelection.All) },
+                )
+            }
         }
     }
 }
@@ -703,19 +748,13 @@ private fun CompactEventsLayout(
     onResetFilters: () -> Unit,
     onRefresh: () -> Unit,
     onSelectEvent: (String?) -> Unit,
-    onCloseViewerCompact: () -> Unit,
     onAcknowledgeEvent: (Event) -> Unit,
     onLoadNextPage: () -> Unit,
     onViewportAtTop: () -> Unit,
-    onCopyEventId: (String) -> Unit,
-    onRequestMarkErroneous: (String) -> Unit,
-    onConfirmMarkErroneous: (String, Long) -> Unit,
-    onCancelMarkErroneous: () -> Unit,
     onFormatPresetChanged: (EventsExportFormatPreset) -> Unit,
     onIncludeMediaLinksChanged: (Boolean) -> Unit,
     onStartExport: () -> Unit,
     onDownloadExport: (String) -> Unit,
-    onOpenVideo: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
     onFlushPendingNewer: (suspend (Long) -> PendingNewerFlushResult)? = null,
     onLiveDeltaRegistered: ((sessionGeneration: Long, batchId: Long) -> Unit)? = null,
@@ -813,30 +852,6 @@ private fun CompactEventsLayout(
                     .weight(1f)
                     .clipToBounds(),
         )
-
-        // Compact Viewer Modal
-        if (state.isViewerOpenInCompact && state.selectedEvent != null) {
-            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-            ModalBottomSheet(
-                onDismissRequest = onCloseViewerCompact,
-                sheetState = sheetState,
-            ) {
-                EventViewer(
-                    event = state.selectedEvent,
-                    canAcknowledge = state.access.canAcknowledge,
-                    isMarkingErroneous = state.isMarkingErroneous,
-                    isConfirmationOpen = state.erroneousConfirmationEventId != null,
-                    confirmationTarget = state.confirmationTarget,
-                    timeZone = businessTimeZone,
-                    onCopyId = onCopyEventId,
-                    onRequestMarkErroneous = onRequestMarkErroneous,
-                    onConfirmMarkErroneous = onConfirmMarkErroneous,
-                    onCancelMarkErroneous = onCancelMarkErroneous,
-                    onCloseCompact = onCloseViewerCompact,
-                    onOpenVideo = onOpenVideo,
-                )
-            }
-        }
     }
 }
 
@@ -1011,47 +1026,19 @@ private fun ReservedEventViewerContainer(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        if (selectedEvent != null) {
-            EventViewer(
-                event = selectedEvent,
-                canAcknowledge = canAcknowledge,
-                isMarkingErroneous = isMarkingErroneous,
-                isConfirmationOpen = isConfirmationOpen,
-                confirmationTarget = confirmationTarget,
-                timeZone = timeZone,
-                onCopyId = onCopyEventId,
-                onRequestMarkErroneous = onRequestMarkErroneous,
-                onConfirmMarkErroneous = onConfirmMarkErroneous,
-                onCancelMarkErroneous = onCancelMarkErroneous,
-                onOpenVideo = onOpenVideo,
-            )
-        } else {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(AmberDimens.CardPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_videocam),
-                        contentDescription = null,
-                        modifier = Modifier.size(AmberDimens.ListIconCircle),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    )
-                    Spacer(modifier = Modifier.height(AmberDimens.GapMedium))
-                    Text(
-                        text = stringResource(Res.string.events_viewer_placeholder),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+        EventViewer(
+            event = selectedEvent,
+            canAcknowledge = canAcknowledge,
+            isMarkingErroneous = isMarkingErroneous,
+            isConfirmationOpen = isConfirmationOpen,
+            confirmationTarget = confirmationTarget,
+            timeZone = timeZone,
+            onCopyId = onCopyEventId,
+            onRequestMarkErroneous = onRequestMarkErroneous,
+            onConfirmMarkErroneous = onConfirmMarkErroneous,
+            onCancelMarkErroneous = onCancelMarkErroneous,
+            onOpenVideo = onOpenVideo,
+        )
     }
 }
 

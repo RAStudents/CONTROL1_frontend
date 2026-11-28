@@ -18,6 +18,8 @@ kotlinx-datetime = "0.7.1"
 multiplatformSettings = "1.3.0"
 navigation = "2.10.0-rc01"
 koin = "4.2.2"
+composeMediaPlayer = "0.11.4"
+coil = "3.1.0"
 
 [libraries]
 # Артефакты плагинов для build-logic dependencies
@@ -76,6 +78,11 @@ koin-compose = { module = "io.insert-koin:koin-compose" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel" }
 koin-android = { module = "io.insert-koin:koin-android" }
 koin-test = { module = "io.insert-koin:koin-test" }
+
+# Media & Images
+compose-media-player = { module = "io.github.kdroidfilter:composemediaplayer", version.ref = "composeMediaPlayer" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
 
 #linters
 ktlint-gradlePlugin = { module = "org.jlleitschuh.gradle:ktlint-gradle", version.ref = "ktlintGradle" }

@@ -17,6 +17,9 @@ kotlin {
             implementation(project(":core:network"))
             implementation(project(":core:ui"))
 
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor3)
+
             implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutines.core)
@@ -36,8 +39,7 @@ kotlin {
         }
         val androidMain by getting {
             dependencies {
-                implementation("androidx.media3:media3-exoplayer:1.5.1")
-                implementation("androidx.media3:media3-ui:1.5.1")
+                implementation(libs.compose.media.player)
             }
         }
         val wasmJsMain by getting {

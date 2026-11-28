@@ -189,6 +189,20 @@ object AmberDimens {
     val SliderHandleWidth = 4.dp
     val SliderHandleHeight = 44.dp
 
+    // EventViewer tokens
+    val EventViewerIconButtonDesktop = 40.dp
+    val EventViewerIconButtonCompact = 32.dp
+    val EventViewerSliderTrackHeight = 16.dp
+    val EventViewerSliderThumbWidth = 4.dp
+    val EventViewerSliderThumbHeight = 44.dp
+    val EventViewerSliderThumbGap = 6.dp
+    val EventViewerSliderStopDotSize = 4.dp
+    val EventViewerMediaCompactMinHeight = 200.dp
+    val EventViewerMediaCompactMaxHeight = 360.dp
+    val EventViewerDialogWidth = 312.dp
+    val EventViewerErroneousBadgePaddingH = 12.dp
+    val EventViewerErroneousBadgePaddingV = 6.dp
+
     // Events screen workspace and detail layout dimensions
     val EventsMediumWorkspaceMin = 760.dp
     val EventsListWide = 360.dp

@@ -123,6 +123,19 @@
     <string name="month_11_genitive">November</string>
     <string name="month_12_genitive">December</string>
 
+    <string name="month_1_short">Jan</string>
+    <string name="month_2_short">Feb</string>
+    <string name="month_3_short">Mar</string>
+    <string name="month_4_short">Apr</string>
+    <string name="month_5_short">May</string>
+    <string name="month_6_short">Jun</string>
+    <string name="month_7_short">Jul</string>
+    <string name="month_8_short">Aug</string>
+    <string name="month_9_short">Sep</string>
+    <string name="month_10_short">Oct</string>
+    <string name="month_11_short">Nov</string>
+    <string name="month_12_short">Dec</string>
+
     <string name="events_date_header_today">%1$s (today)</string>
     <string name="events_date_header_yesterday">%1$s (yesterday)</string>
     <string name="events_date_header_current_year">%2$s %1$d</string>
@@ -143,11 +156,13 @@
     <string name="events_viewer_category">Category</string>
     <string name="events_viewer_id_label">Event ID</string>
     <string name="events_viewer_copy_id">Copy ID</string>
+    <string name="events_viewer_copy_id_failed">Failed to copy ID</string>
     <string name="events_viewer_id_copied">Event ID copied to clipboard</string>
+    <string name="events_viewer_erroneous_badge">Erroneous</string>
     <string name="events_viewer_mark_erroneous">Mark erroneous</string>
     <string name="events_viewer_mark_erroneous_title">Confirm Erroneous Mark</string>
-    <string name="events_viewer_mark_erroneous_warning">Use this mark only for actual recognition errors. It is prohibited to mark real events to manipulate metrics. This action will be logged in the audit trail linked to your account. Abuse will be shown in the management dashboard and statistics will be recalculated.</string>
-    <string name="events_viewer_mark_erroneous_confirm">Yes, event is erroneous</string>
+    <string name="events_viewer_mark_erroneous_warning">Mark this event as erroneous? This action cannot be undone.</string>
+    <string name="events_viewer_mark_erroneous_confirm">Confirm</string>
     <string name="events_viewer_mark_erroneous_cancel">Cancel</string>
     <string name="events_viewer_mark_erroneous_success">Event marked as erroneous</string>
     <string name="events_viewer_mark_erroneous_conflict">Event version conflict. Please review the updated event.</string>
@@ -160,6 +175,19 @@
     <string name="events_mutation_generic_error">Failed to complete action</string>
 
     <!-- Video & Media -->
+    <string name="events_media_play">Play</string>
+    <string name="events_media_pause">Pause</string>
+    <string name="events_media_fullscreen_enter">Full screen</string>
+    <string name="events_media_fullscreen_exit">Exit full screen</string>
+    <string name="events_media_preview_error">Failed to load preview</string>
+    <string name="events_media_video_error">Failed to load video</string>
+    <string name="events_media_retry">Retry</string>
+    <string name="events_media_timeline_desc">Video playback timeline</string>
+    <string name="events_media_download_video">Download video</string>
+    <string name="events_media_download_photo">Download photo</string>
+    <string name="events_media_download_started">Download started</string>
+    <string name="events_media_download_completed">Download completed</string>
+    <string name="events_media_download_failed">Download failed</string>
     <string name="events_video_play">Play video</string>
     <string name="events_video_pause">Pause video</string>
     <string name="events_video_fullscreen">Fullscreen</string>

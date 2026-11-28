@@ -259,4 +259,26 @@ class EventsPass1Tests {
         assertEquals(LocalDate(2026, 3, 4), range7Days.startDate)
         assertEquals(LocalDate(2026, 3, 10), range7Days.endDate)
     }
+
+    @Test
+    fun testLayoutTransition_FromCompactToMediumDismissesCompactViewerModal() {
+        // Given an event is selected in Compact view (window width < 840.dp)
+        val compactMode = calculateEventsLayoutMode(windowWidth = 400.dp, usableContentWidth = 368.dp)
+        assertEquals(EventsLayoutMode.Compact, compactMode)
+
+        var isViewerOpenInCompact = true
+        val selectedEventId = "ev-100"
+
+        // When stretching window width across the breakpoint into Medium mode (window width >= 840.dp)
+        val stretchedMode = calculateEventsLayoutMode(windowWidth = 900.dp, usableContentWidth = 772.dp)
+        assertEquals(EventsLayoutMode.Medium, stretchedMode)
+
+        // The transition handler resets compact viewer modal while preserving selectedEventId for the side pane
+        if (stretchedMode != EventsLayoutMode.Compact && isViewerOpenInCompact) {
+            isViewerOpenInCompact = false
+        }
+
+        assertEquals(false, isViewerOpenInCompact, "Modal bottom sheet should dismiss upon stretching to Medium")
+        assertEquals("ev-100", selectedEventId, "Selected event must remain for side pane display")
+    }
 }

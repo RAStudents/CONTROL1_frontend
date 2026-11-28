@@ -15,6 +15,7 @@ import studio.acmenra.control.core.ui.generated.resources.month_6_genitive
 import studio.acmenra.control.core.ui.generated.resources.month_7_genitive
 import studio.acmenra.control.core.ui.generated.resources.month_8_genitive
 import studio.acmenra.control.core.ui.generated.resources.month_9_genitive
+import studio.acmenra.control.feature.events.presentation.components.EventViewerMetaFormatter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -234,6 +235,95 @@ class EventDateDisplayFormatterTest {
         assertEquals(
             "15:45",
             EventDateDisplayFormatter.formatEventCardSupportingText(instant, tz, "   ", "   "),
+        )
+    }
+
+    @Test
+    fun testViewerMetadata_FullFormat_MSKPlus2() {
+        val instant = Instant.parse("2026-12-10T12:30:00Z")
+        val tz = TimeZone.of("+05:00")
+        val result =
+            EventViewerMetaFormatter.formatViewerMetadata(
+                occurredAt = instant,
+                businessTimeZone = tz,
+                locationName = "цех 1",
+                deviceName = "Камера 4",
+            )
+        assertEquals("цех 1 • Камера 4 • 10 дек. 2026, 17:30 (MSK+2)", result)
+    }
+
+    @Test
+    fun testViewerMetadata_MSKDirect() {
+        val instant = Instant.parse("2026-12-10T12:30:00Z")
+        val tz = TimeZone.of("+03:00")
+        val result =
+            EventViewerMetaFormatter.formatViewerMetadata(
+                occurredAt = instant,
+                businessTimeZone = tz,
+                locationName = "цех 1",
+                deviceName = "Камера 4",
+            )
+        assertEquals("цех 1 • Камера 4 • 10 дек. 2026, 15:30 (MSK)", result)
+    }
+
+    @Test
+    fun testViewerMetadata_MissingLocationOrDevice_NoDanglingBullets() {
+        val instant = Instant.parse("2026-12-10T12:30:00Z")
+        val tz = TimeZone.of("+05:00")
+
+        // Location null, device present
+        assertEquals(
+            "Камера 4 • 10 дек. 2026, 17:30 (MSK+2)",
+            EventViewerMetaFormatter.formatViewerMetadata(
+                occurredAt = instant,
+                businessTimeZone = tz,
+                locationName = null,
+                deviceName = "Камера 4",
+            ),
+        )
+
+        // Location blank, device present
+        assertEquals(
+            "Камера 4 • 10 дек. 2026, 17:30 (MSK+2)",
+            EventViewerMetaFormatter.formatViewerMetadata(
+                occurredAt = instant,
+                businessTimeZone = tz,
+                locationName = "   ",
+                deviceName = "Камера 4",
+            ),
+        )
+
+        // Location present, device null
+        assertEquals(
+            "цех 1 • 10 дек. 2026, 17:30 (MSK+2)",
+            EventViewerMetaFormatter.formatViewerMetadata(
+                occurredAt = instant,
+                businessTimeZone = tz,
+                locationName = "цех 1",
+                deviceName = null,
+            ),
+        )
+
+        // Both null
+        assertEquals(
+            "10 дек. 2026, 17:30 (MSK+2)",
+            EventViewerMetaFormatter.formatViewerMetadata(
+                occurredAt = instant,
+                businessTimeZone = tz,
+                locationName = null,
+                deviceName = null,
+            ),
+        )
+
+        // Both blank
+        assertEquals(
+            "10 дек. 2026, 17:30 (MSK+2)",
+            EventViewerMetaFormatter.formatViewerMetadata(
+                occurredAt = instant,
+                businessTimeZone = tz,
+                locationName = "   ",
+                deviceName = "",
+            ),
         )
     }
 }

@@ -10,7 +10,9 @@ import studio.acmenra.control.core.access.domain.model.GlobalUserContext
 import studio.acmenra.control.core.access.domain.model.RoutePermissionRequirement
 import studio.acmenra.control.core.access.domain.model.TenantPermission
 import studio.acmenra.control.core.ui.generated.resources.Res
+import studio.acmenra.control.core.ui.generated.resources.ic_nav_devices
 import studio.acmenra.control.core.ui.generated.resources.ic_nav_events
+import studio.acmenra.control.core.ui.generated.resources.nav_item_devices
 import studio.acmenra.control.core.ui.generated.resources.nav_item_events
 
 sealed interface AppNavigationItem {
@@ -41,8 +43,24 @@ sealed interface AppNavigationItem {
         }
     }
 
+    data object Devices : AppNavigationItem {
+        override val labelRes: StringResource = Res.string.nav_item_devices
+        override val iconRes: DrawableResource = Res.drawable.ic_nav_devices
+        override val requiredPermission: RoutePermissionRequirement =
+            RoutePermissionRequirement.Tenant(TenantPermission.DEVICES_READ)
+
+        override fun isSelected(destination: NavDestination?): Boolean = destination?.hasRoute<DevicesRoute>() == true
+
+        override fun navigate(
+            navController: NavController,
+            companyId: String?,
+        ) {
+            navController.navigateToDevices(companyId = companyId)
+        }
+    }
+
     companion object {
-        val DEFAULT_ITEMS: List<AppNavigationItem> by lazy { listOf(Events) }
+        val DEFAULT_ITEMS: List<AppNavigationItem> by lazy { listOf(Events, Devices) }
 
         fun filterVisibleNavigationItems(
             items: List<AppNavigationItem>,

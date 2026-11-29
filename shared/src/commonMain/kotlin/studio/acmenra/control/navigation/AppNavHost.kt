@@ -18,6 +18,7 @@ import studio.acmenra.control.core.access.domain.model.RoutePermissionRequiremen
 import studio.acmenra.control.core.access.domain.model.TenantPermission
 import studio.acmenra.control.core.network.auth.SessionState
 import studio.acmenra.control.feature.auth.presentation.LoginRouteContent
+import studio.acmenra.control.feature.devices.presentation.DevicesRouteContent
 import studio.acmenra.control.feature.events.domain.model.EventsAccessCapabilities
 import studio.acmenra.control.feature.events.domain.model.EventsQueryRouteCodec
 import studio.acmenra.control.feature.events.presentation.EventsRouteContent
@@ -163,6 +164,39 @@ fun AppNavHost(
                             }
                         },
                     )
+                }
+            } else {
+                LoadingPlaceholder(modifier = Modifier.fillMaxSize())
+            }
+        }
+
+        composable<DevicesRoute> { entry ->
+            if (sessionState == SessionState.Authenticated) {
+                val route = entry.toRoute<DevicesRoute>()
+                TenantRouteGuard(
+                    requestedCompanyId = route.cleanCompanyId,
+                    requirement = RoutePermissionRequirement.Tenant(TenantPermission.DEVICES_READ),
+                    onNavigateToCompany = { newCompanyId ->
+                        navController.navigateToDevices(newCompanyId, route.healthFilter)
+                    },
+                    onNavigateToCompaniesDashboard = {
+                        navController.navigateToCompaniesDashboard()
+                    },
+                ) { tenantContext ->
+                    val isCompanyMatching = route.cleanCompanyId == tenantContext.companyId
+                    LaunchedEffect(tenantContext.companyId, route.healthFilter, isCompanyMatching) {
+                        if (onUpdateUrlHash != null && !isCompanyMatching) {
+                            onUpdateUrlHash(
+                                tenantContext.companyId,
+                                DevicesQueryRouteCodec.encodeHash(
+                                    companyId = tenantContext.companyId,
+                                    healthFilter = route.healthFilter,
+                                ),
+                            )
+                        }
+                    }
+
+                    DevicesRouteContent(companyId = tenantContext.companyId)
                 }
             } else {
                 LoadingPlaceholder(modifier = Modifier.fillMaxSize())

@@ -26,3 +26,13 @@ data class EventsRoute(
     val cleanCompanyId: String?
         get() = companyId?.takeUnless { it.isBlank() || it == "null" }
 }
+
+@Serializable
+@SerialName("devices")
+data class DevicesRoute(
+    override val companyId: String? = null,
+    val healthFilter: String? = null,
+) : TenantRoute {
+    val cleanCompanyId: String?
+        get() = companyId?.takeUnless { it.isBlank() || it == "null" }
+}

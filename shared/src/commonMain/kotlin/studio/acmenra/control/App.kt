@@ -22,6 +22,8 @@ import studio.acmenra.control.core.ui.theme.AmberTheme
 import studio.acmenra.control.feature.events.domain.model.EventsQueryRouteCodec
 import studio.acmenra.control.navigation.AppNavHost
 import studio.acmenra.control.navigation.AppScaffold
+import studio.acmenra.control.navigation.DevicesQueryRouteCodec
+import studio.acmenra.control.navigation.DevicesRoute
 import studio.acmenra.control.navigation.EventsRoute
 import studio.acmenra.control.navigation.LoginRoute
 
@@ -61,11 +63,18 @@ fun AppContent(
                     val isEventsUrl =
                         !urlHash.isNullOrBlank() &&
                             (urlHash.startsWith("#events") || urlHash.startsWith("events"))
-                    if (isEventsUrl) {
-                        val (company, _) = EventsQueryRouteCodec.decodeHash(urlHash)
-                        EventsRoute(companyId = company, queryHash = urlHash)
-                    } else {
-                        EventsRoute()
+                    when {
+                        DevicesQueryRouteCodec.isDevicesHash(urlHash) -> {
+                            val (company, healthFilter) = DevicesQueryRouteCodec.decodeHash(urlHash)
+                            DevicesRoute(companyId = company, healthFilter = healthFilter)
+                        }
+
+                        isEventsUrl -> {
+                            val (company, _) = EventsQueryRouteCodec.decodeHash(urlHash)
+                            EventsRoute(companyId = company, queryHash = urlHash)
+                        }
+
+                        else -> EventsRoute()
                     }
                 } else {
                     LoginRoute

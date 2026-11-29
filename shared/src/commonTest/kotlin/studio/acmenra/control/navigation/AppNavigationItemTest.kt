@@ -58,8 +58,8 @@ class AppNavigationItemTest {
 
     @Test
     fun testDefaultItemsContainEvents() {
-        assertEquals(1, AppNavigationItem.DEFAULT_ITEMS.size)
-        assertEquals(AppNavigationItem.Events, AppNavigationItem.DEFAULT_ITEMS.first())
+        assertEquals(2, AppNavigationItem.DEFAULT_ITEMS.size)
+        assertEquals(listOf(AppNavigationItem.Events, AppNavigationItem.Devices), AppNavigationItem.DEFAULT_ITEMS)
     }
 
     @Test
@@ -86,6 +86,16 @@ class AppNavigationItemTest {
 
         assertEquals(1, visible.size)
         assertEquals(AppNavigationItem.Events, visible.first())
+    }
+
+    @Test
+    fun testVisibleItemsWhenAuthorizedWithDevicesRead() {
+        val items = AppNavigationItem.DEFAULT_ITEMS
+        val authorized = createAuthorizedContext(setOf(TenantPermission.DEVICES_READ))
+        val visible = AppNavigationItem.filterVisibleNavigationItems(items, authorized)
+
+        assertEquals(1, visible.size)
+        assertEquals(AppNavigationItem.Devices, visible.first())
     }
 
     @Test
@@ -126,8 +136,28 @@ class AppNavigationItemTest {
                 globalContext = vendor,
             )
 
-        assertEquals(1, visible.size)
-        assertEquals(AppNavigationItem.Events, visible.first())
+        assertEquals(2, visible.size)
+        assertEquals(listOf(AppNavigationItem.Events, AppNavigationItem.Devices), visible)
+    }
+
+    @Test
+    fun testDevicesHiddenWithoutActiveCompanyContext() {
+        val items = AppNavigationItem.DEFAULT_ITEMS
+        val vendorWithoutCompany =
+            createGlobalContext(
+                canBrowseAllCompanies = true,
+                memberCompanies = emptyList(),
+                globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE),
+            )
+        val visible =
+            AppNavigationItem.filterVisibleNavigationItems(
+                items = items,
+                authorizedContext = null,
+                globalContext = vendorWithoutCompany,
+                effectiveCompanyId = null,
+            )
+
+        assertTrue(visible.isEmpty())
     }
 
     @Test

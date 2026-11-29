@@ -122,7 +122,7 @@ class AppScaffoldUiStateTest {
 
         assertEquals("c1", uiState.selectedCompanyId)
         assertEquals("Acme Corp", uiState.currentCompanyName)
-        assertEquals(1, uiState.visibleItems.size)
+        assertEquals(2, uiState.visibleItems.size)
     }
 
     @Test
@@ -151,6 +151,6 @@ class AppScaffoldUiStateTest {
 
         assertTrue(uiState.canSwitch)
         assertTrue(uiState.isOnVendorDashboard)
-        assertEquals(1, uiState.visibleItems.size)
+        assertEquals(2, uiState.visibleItems.size)
     }
 }

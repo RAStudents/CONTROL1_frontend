@@ -62,4 +62,29 @@ class AppRouteTest {
         val decoded = Json.decodeFromString<CompaniesDashboardRoute>(json)
         assertEquals(CompaniesDashboardRoute, decoded)
     }
+
+    @Test
+    fun devicesRouteHasExpectedSerialNameAndRoundTrip() {
+        assertEquals("devices", DevicesRoute.serializer().descriptor.serialName)
+        val route = DevicesRoute(companyId = "company-123", healthFilter = "ERROR")
+        val json = Json.encodeToString(route)
+        val decoded = Json.decodeFromString<DevicesRoute>(json)
+        assertEquals(route, decoded)
+    }
+
+    @Test
+    fun devicesQueryRouteCodecParsesAndEncodesHashes() {
+        assertEquals(
+            "comp-1" to "ERROR",
+            DevicesQueryRouteCodec.decodeHash("#devices?companyId=comp-1&healthFilter=ERROR"),
+        )
+        assertEquals(
+            "comp-2" to null,
+            DevicesQueryRouteCodec.decodeHash("#devices/comp-2"),
+        )
+        assertEquals(
+            "#devices?companyId=comp-1&healthFilter=ERROR",
+            DevicesQueryRouteCodec.encodeHash("comp-1", "ERROR"),
+        )
+    }
 }

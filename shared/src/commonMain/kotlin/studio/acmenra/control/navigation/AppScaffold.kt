@@ -86,10 +86,14 @@ fun AppScaffold(
 
         val globalContext = (globalState as? GlobalAccessState.Ready)?.context
         val routeCompanyId =
-            if (destination.hasRoute<EventsRoute>()) {
-                runCatching { backStackEntry?.toRoute<EventsRoute>()?.companyId }.getOrNull()
-            } else {
-                null
+            when {
+                destination.hasRoute<EventsRoute>() ->
+                    runCatching { backStackEntry?.toRoute<EventsRoute>()?.companyId }.getOrNull()
+
+                destination.hasRoute<DevicesRoute>() ->
+                    runCatching { backStackEntry?.toRoute<DevicesRoute>()?.companyId }.getOrNull()
+
+                else -> null
             }
 
         val uiState =

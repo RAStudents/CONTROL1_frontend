@@ -23,6 +23,18 @@ fun NavController.navigateToEvents(
     }
 }
 
+fun NavController.navigateToDevices(
+    companyId: String? = null,
+    healthFilter: String? = null,
+) {
+    navigate(DevicesRoute(companyId = companyId, healthFilter = healthFilter)) {
+        popUpTo(graph.id) {
+            inclusive = true
+        }
+        launchSingleTop = true
+    }
+}
+
 fun NavController.navigateToCompaniesDashboard() {
     navigate(CompaniesDashboardRoute) {
         popUpTo(graph.id) {

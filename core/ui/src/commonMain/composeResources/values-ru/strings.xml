@@ -295,4 +295,46 @@
     <string name="vendor_dashboard_empty_hint">К вашей учетной записи пока не привязано ни одной компании. Обратитесь к администратору для предоставления доступа к организациям.</string>
     <string name="vendor_dashboard_badge">Режим вендора</string>
     <string name="vendor_dashboard_search_placeholder">Поиск по компаниям...</string>
+
+    <!-- Devices -->
+    <string name="nav_item_devices">Устройства</string>
+    <string name="devices_title">Устройства</string>
+    <string name="devices_search_placeholder">Поиск</string>
+    <string name="devices_search_clear">Очистить поиск</string>
+    <string name="devices_add_location_cd">Добавить место</string>
+    <string name="devices_edit_location_cd">Редактировать место</string>
+    <string name="devices_add_device_cd">Добавить устройство</string>
+    <string name="devices_edit_device_cd">Редактировать устройство</string>
+    <string name="devices_id_prefix">id: %1$s</string>
+    <string name="devices_copied_title">ID скопирован</string>
+    <string name="devices_copy_failed_title">Не удалось скопировать ID</string>
+    <string name="devices_empty_company">Мест пока нет</string>
+    <string name="devices_empty_location">В этом месте нет устройств</string>
+    <string name="devices_empty_search">Ничего не найдено</string>
+    <string name="devices_error_load">Не удалось загрузить устройства</string>
+    <string name="devices_retry">Повторить</string>
+    <string name="devices_polling_error">Не удалось обновить список устройств</string>
+    <string name="devices_dialog_add_location">Добавить место</string>
+    <string name="devices_dialog_edit_location">Редактировать место</string>
+    <string name="devices_field_location_name">Название места</string>
+    <string name="devices_dialog_add_device">Добавить устройство</string>
+    <string name="devices_dialog_edit_device">Редактировать устройство</string>
+    <string name="devices_field_device_name">Название устройства</string>
+    <string name="devices_field_camera_uuid">UUID камеры (внешний ID)</string>
+    <string name="devices_field_location_select">Место</string>
+    <string name="devices_field_location_search">Поиск места...</string>
+    <string name="devices_action_cancel">Отмена</string>
+    <string name="devices_action_add">Добавить</string>
+    <string name="devices_action_save">Сохранить</string>
+    <string name="devices_action_delete">Удалить</string>
+    <string name="devices_delete_confirm_location">Удалить место «%1$s»?</string>
+    <string name="devices_delete_confirm_device">Удалить устройство «%1$s»?</string>
+    <string name="devices_delete_blocked_non_empty">Удалите или перенесите все устройства перед удалением места</string>
+    <string name="devices_error_conflict_non_empty">Нельзя удалить место, пока к нему привязаны устройства</string>
+    <string name="devices_error_conflict_duplicate">Объект с таким названием или ID уже существует</string>
+    <string name="devices_error_not_found">Объект не найден или уже удалён</string>
+    <string name="devices_error_locked">Объект временно заблокирован</string>
+    <string name="devices_error_validation">Проверьте введённые поля</string>
+    <string name="devices_error_no_connection">Нет подключения к серверу</string>
+    <string name="devices_error_generic">Не удалось выполнить операцию</string>
 </resources>

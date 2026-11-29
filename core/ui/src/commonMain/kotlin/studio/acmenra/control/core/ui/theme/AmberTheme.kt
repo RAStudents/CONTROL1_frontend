@@ -266,6 +266,7 @@ object AmberBreakpoints {
     val EventsCompact = 840.dp
     val EventsMedium = EventsCompact
     val EventsWide = 1120.dp
+    val DevicesTwoColumnMinWidth = 640.dp
 }
 
 // FontFamily.Default is Roboto on Android only. On web bundle Roboto in composeResources/font

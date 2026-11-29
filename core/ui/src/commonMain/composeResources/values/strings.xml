@@ -295,4 +295,46 @@
     <string name="vendor_dashboard_empty_hint">There are currently no companies assigned to your account. Please contact an administrator to request company access.</string>
     <string name="vendor_dashboard_badge">Vendor Mode</string>
     <string name="vendor_dashboard_search_placeholder">Search companies...</string>
+
+    <!-- Devices -->
+    <string name="nav_item_devices">Devices</string>
+    <string name="devices_title">Devices</string>
+    <string name="devices_search_placeholder">Search</string>
+    <string name="devices_search_clear">Clear search</string>
+    <string name="devices_add_location_cd">Add location</string>
+    <string name="devices_edit_location_cd">Edit location</string>
+    <string name="devices_add_device_cd">Add device</string>
+    <string name="devices_edit_device_cd">Edit device</string>
+    <string name="devices_id_prefix">id: %1$s</string>
+    <string name="devices_copied_title">ID copied</string>
+    <string name="devices_copy_failed_title">Failed to copy ID</string>
+    <string name="devices_empty_company">No locations yet</string>
+    <string name="devices_empty_location">No devices in this location</string>
+    <string name="devices_empty_search">Nothing found</string>
+    <string name="devices_error_load">Failed to load devices</string>
+    <string name="devices_retry">Retry</string>
+    <string name="devices_polling_error">Failed to refresh devices</string>
+    <string name="devices_dialog_add_location">Add location</string>
+    <string name="devices_dialog_edit_location">Edit location</string>
+    <string name="devices_field_location_name">Location name</string>
+    <string name="devices_dialog_add_device">Add device</string>
+    <string name="devices_dialog_edit_device">Edit device</string>
+    <string name="devices_field_device_name">Device name</string>
+    <string name="devices_field_camera_uuid">Camera UUID (external ID)</string>
+    <string name="devices_field_location_select">Location</string>
+    <string name="devices_field_location_search">Search location...</string>
+    <string name="devices_action_cancel">Cancel</string>
+    <string name="devices_action_add">Add</string>
+    <string name="devices_action_save">Save</string>
+    <string name="devices_action_delete">Delete</string>
+    <string name="devices_delete_confirm_location">Delete location "%1$s"?</string>
+    <string name="devices_delete_confirm_device">Delete device "%1$s"?</string>
+    <string name="devices_delete_blocked_non_empty">Remove or move all devices before deleting this location</string>
+    <string name="devices_error_conflict_non_empty">Cannot delete location with attached devices</string>
+    <string name="devices_error_conflict_duplicate">An item with this name or ID already exists</string>
+    <string name="devices_error_not_found">Item was not found or already deleted</string>
+    <string name="devices_error_locked">Item is temporarily locked</string>
+    <string name="devices_error_validation">Check the entered fields</string>
+    <string name="devices_error_no_connection">No connection to server</string>
+    <string name="devices_error_generic">Operation failed</string>
 </resources>

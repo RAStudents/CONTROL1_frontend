@@ -26,6 +26,8 @@ sealed interface TenantGuardDecision {
 
     data object RedirectToVendorDashboard : TenantGuardDecision
 
+    data object RedirectToGlobalUsers : TenantGuardDecision
+
     data object AccessDenied : TenantGuardDecision
 
     data class TenantError(
@@ -89,6 +91,7 @@ fun resolveTenantGuardDecision(
         return when {
             resolvedId != null -> TenantGuardDecision.RedirectToCompany(resolvedId)
             TenantAccessResolver.canBrowseAll(userContext) -> TenantGuardDecision.RedirectToVendorDashboard
+            TenantAccessResolver.canManageGlobalUsers(userContext) -> TenantGuardDecision.RedirectToGlobalUsers
             else -> TenantGuardDecision.AccessDenied
         }
     }
@@ -107,6 +110,8 @@ fun resolveTenantGuardDecision(
                 TenantGuardDecision.RedirectToCompany(fallbackCompanyId)
             TenantAccessResolver.canBrowseAll(userContext) ->
                 TenantGuardDecision.RedirectToVendorDashboard
+            TenantAccessResolver.canManageGlobalUsers(userContext) ->
+                TenantGuardDecision.RedirectToGlobalUsers
             else ->
                 TenantGuardDecision.AccessDenied
         }

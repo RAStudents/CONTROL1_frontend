@@ -36,6 +36,7 @@ import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.company_search_no_results
 import studio.acmenra.control.core.ui.generated.resources.company_switcher_all_vendor
 import studio.acmenra.control.core.ui.generated.resources.company_switcher_dialog_title
+import studio.acmenra.control.core.ui.generated.resources.company_switcher_global_users
 import studio.acmenra.control.core.ui.generated.resources.company_switcher_search_placeholder
 import studio.acmenra.control.core.ui.generated.resources.dialog_close
 import studio.acmenra.control.core.ui.generated.resources.ic_check_circle
@@ -52,6 +53,9 @@ fun CompanySelectionDialog(
     selectedCompanyId: String? = null,
     canBrowseAllCompanies: Boolean = false,
     onSelectAllCompanies: (() -> Unit)? = null,
+    canManageGlobalUsers: Boolean = false,
+    isGlobalUsersSelected: Boolean = false,
+    onSelectGlobalUsers: (() -> Unit)? = null,
 ) {
     var searchQuery by remember { mutableStateOf("") }
     val filteredCompanies =
@@ -102,7 +106,7 @@ fun CompanySelectionDialog(
                 }
 
                 if (canBrowseAllCompanies && onSelectAllCompanies != null && searchQuery.isBlank()) {
-                    val isAllSelected = selectedCompanyId == null
+                    val isAllSelected = selectedCompanyId == null && !isGlobalUsersSelected
                     val vendorShape = RoundedCornerShape(AmberCorners.Small)
                     Surface(
                         onClick = {
@@ -151,7 +155,57 @@ fun CompanySelectionDialog(
                     }
                 }
 
-                if (filteredCompanies.isEmpty() && (!canBrowseAllCompanies || searchQuery.isNotBlank())) {
+                if (canManageGlobalUsers && onSelectGlobalUsers != null && searchQuery.isBlank()) {
+                    val vendorShape = RoundedCornerShape(AmberCorners.Small)
+                    Surface(
+                        onClick = {
+                            onSelectGlobalUsers()
+                        },
+                        modifier = Modifier.fillMaxWidth().clip(vendorShape),
+                        shape = vendorShape,
+                        color =
+                            if (isGlobalUsersSelected) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHighest
+                            },
+                        contentColor =
+                            if (isGlobalUsersSelected) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                    ) {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        horizontal = AmberDimens.ScreenMargin,
+                                        vertical = AmberDimens.NoticeVerticalPadding,
+                                    ),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.company_switcher_global_users),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (isGlobalUsersSelected) {
+                                Icon(
+                                    painter = painterResource(Res.drawable.ic_check_circle),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(AmberDimens.ListIcon),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                val hasVendorEntries = canBrowseAllCompanies || canManageGlobalUsers
+                if (filteredCompanies.isEmpty() && (!hasVendorEntries || searchQuery.isNotBlank())) {
                     Box(
                         modifier =
                             Modifier

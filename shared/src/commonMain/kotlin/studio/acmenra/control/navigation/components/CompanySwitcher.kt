@@ -37,6 +37,7 @@ import studio.acmenra.control.core.ui.generated.resources.company_status_restric
 import studio.acmenra.control.core.ui.generated.resources.company_status_unknown
 import studio.acmenra.control.core.ui.generated.resources.company_switcher_all_vendor
 import studio.acmenra.control.core.ui.generated.resources.company_switcher_dialog_title
+import studio.acmenra.control.core.ui.generated.resources.company_switcher_global_users
 import studio.acmenra.control.core.ui.generated.resources.company_switcher_open
 import studio.acmenra.control.core.ui.generated.resources.company_switcher_select
 import studio.acmenra.control.core.ui.generated.resources.ic_arrow_drop_down
@@ -60,6 +61,9 @@ fun DesktopCompanySelector(
     canBrowseAllCompanies: Boolean = false,
     onOpenFullDialog: (() -> Unit)? = null,
     onSelectAllCompanies: (() -> Unit)? = null,
+    canManageGlobalUsers: Boolean = false,
+    isGlobalUsersSelected: Boolean = false,
+    onSelectGlobalUsers: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val borderColor =
@@ -127,7 +131,7 @@ fun DesktopCompanySelector(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             if (canBrowseAllCompanies && onSelectAllCompanies != null) {
-                val isAllSelected = selectedCompanyId == null
+                val isAllSelected = selectedCompanyId == null && !isGlobalUsersSelected
                 DropdownMenuItem(
                     text = {
                         Text(
@@ -155,7 +159,36 @@ fun DesktopCompanySelector(
                 )
             }
 
-            if (onOpenFullDialog != null && (companies.size > DROPDOWN_MAX_ITEMS || canBrowseAllCompanies)) {
+            if (canManageGlobalUsers && onSelectGlobalUsers != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(Res.string.company_switcher_global_users),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelectGlobalUsers()
+                    },
+                    trailingIcon =
+                        if (isGlobalUsersSelected) {
+                            {
+                                Icon(
+                                    painter = painterResource(Res.drawable.ic_check_circle),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(AmberDimens.ListIcon),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                )
+            }
+
+            val hasVendorItems = canBrowseAllCompanies || canManageGlobalUsers
+            if (onOpenFullDialog != null && (companies.size > DROPDOWN_MAX_ITEMS || hasVendorItems)) {
                 DropdownMenuItem(
                     text = {
                         Text(

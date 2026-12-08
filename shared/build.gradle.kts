@@ -23,6 +23,7 @@ kotlin {
             implementation(project(":features:auth"))
             implementation(project(":features:events"))
             implementation(project(":features:devices"))
+            implementation(project(":features:users"))
 
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)

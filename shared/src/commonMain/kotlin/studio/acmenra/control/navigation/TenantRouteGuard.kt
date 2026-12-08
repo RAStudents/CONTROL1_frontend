@@ -41,6 +41,7 @@ fun TenantRouteGuard(
     requirement: RoutePermissionRequirement? = null,
     onNavigateToCompany: (companyId: String) -> Unit = {},
     onNavigateToCompaniesDashboard: () -> Unit = {},
+    onNavigateToGlobalUsers: () -> Unit = {},
     observeGlobalAccessUseCase: ObserveGlobalAccessUseCase = koinInject(),
     observeTenantContextUseCase: ObserveTenantContextUseCase = koinInject(),
     ensureTenantContextUseCase: EnsureTenantContextUseCase = koinInject(),
@@ -175,6 +176,13 @@ fun TenantRouteGuard(
         is TenantGuardDecision.RedirectToVendorDashboard -> {
             LaunchedEffect(Unit) {
                 onNavigateToCompaniesDashboard()
+            }
+            LoadingPlaceholder(modifier)
+        }
+
+        is TenantGuardDecision.RedirectToGlobalUsers -> {
+            LaunchedEffect(Unit) {
+                onNavigateToGlobalUsers()
             }
             LoadingPlaceholder(modifier)
         }

@@ -36,6 +36,7 @@ import studio.acmenra.control.core.ui.generated.resources.support_grant_expired
 import studio.acmenra.control.core.ui.generated.resources.support_mode_engineering
 import studio.acmenra.control.core.ui.generated.resources.support_mode_readonly
 import studio.acmenra.control.core.ui.generated.resources.support_mode_unknown
+import studio.acmenra.control.core.ui.generated.resources.support_remaining_permanent
 import studio.acmenra.control.core.ui.generated.resources.support_remaining_time
 import studio.acmenra.control.core.ui.generated.resources.support_ticket_label
 import studio.acmenra.control.core.ui.theme.AmberCorners
@@ -50,6 +51,7 @@ fun SupportOverrideBanner(
     var remaining by remember(grant) { mutableStateOf(grant.remainingDurationNow()) }
 
     LaunchedEffect(grant) {
+        if (grant.isPermanent) return@LaunchedEffect
         while (isActive) {
             val current = grant.remainingDurationNow()
             remaining = current
@@ -73,10 +75,10 @@ fun SupportOverrideBanner(
     val timeFormatted = formatRemainingDuration(remaining)
 
     val timeText =
-        if (remaining > Duration.ZERO) {
-            stringResource(Res.string.support_remaining_time, timeFormatted)
-        } else {
-            stringResource(Res.string.support_grant_expired)
+        when {
+            grant.isPermanent -> stringResource(Res.string.support_remaining_permanent)
+            remaining > Duration.ZERO -> stringResource(Res.string.support_remaining_time, timeFormatted)
+            else -> stringResource(Res.string.support_grant_expired)
         }
 
     Box(

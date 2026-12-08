@@ -352,4 +352,22 @@ class TenantRouteGuardTest {
         assertTrue(accessCapabilities.reportsExport)
         assertTrue(accessCapabilities.canAcknowledge)
     }
+
+    @Test
+    fun testGlobalUsersOnlyAdminWithoutCompaniesRedirectsToGlobalUsers() {
+        val globalUsersOnly =
+            createGlobalContext(
+                memberCompanies = emptyList(),
+                defaultCompanyId = null,
+                canBrowseAllCompanies = false,
+                globalPermissions = setOf(GlobalPermission.GLOBAL_USERS_MANAGE),
+            )
+        val decision =
+            resolveTenantGuardDecision(
+                globalState = GlobalAccessState.Ready(globalUsersOnly),
+                tenantState = TenantContextState.NotSelected,
+                requestedCompanyId = null,
+            )
+        assertEquals(TenantGuardDecision.RedirectToGlobalUsers, decision)
+    }
 }

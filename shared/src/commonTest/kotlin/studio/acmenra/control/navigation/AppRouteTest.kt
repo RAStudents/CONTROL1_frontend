@@ -87,4 +87,48 @@ class AppRouteTest {
             DevicesQueryRouteCodec.encodeHash("comp-1", "ERROR"),
         )
     }
+
+    @Test
+    fun usersRoutesAndCodecRoundTripAndEncodeDecode() {
+        assertEquals("company_users", CompanyUsersRoute.serializer().descriptor.serialName)
+        assertEquals("global_users", GlobalUsersRoute.serializer().descriptor.serialName)
+
+        val companyUsers = CompanyUsersRoute(companyId = "comp-1", userId = "usr-9")
+        assertEquals(
+            companyUsers,
+            Json.decodeFromString<CompanyUsersRoute>(Json.encodeToString(companyUsers)),
+        )
+
+        val globalUsers = GlobalUsersRoute(userId = "usr-42")
+        assertEquals(
+            globalUsers,
+            Json.decodeFromString<GlobalUsersRoute>(Json.encodeToString(globalUsers)),
+        )
+
+        assertEquals(
+            "comp-1" to "usr-9",
+            UsersQueryRouteCodec.decodeCompanyUsersHash("#company-users?companyId=comp-1&userId=usr-9"),
+        )
+        assertEquals(
+            "comp-2" to null,
+            UsersQueryRouteCodec.decodeCompanyUsersHash("#company_users/comp-2"),
+        )
+        assertEquals(
+            "#company-users?companyId=comp-1&userId=usr-9",
+            UsersQueryRouteCodec.encodeCompanyUsersHash("comp-1", "usr-9"),
+        )
+
+        assertEquals(
+            "usr-42",
+            UsersQueryRouteCodec.decodeGlobalUsersHash("#global-users?userId=usr-42"),
+        )
+        assertEquals(
+            "#global-users?userId=usr-42",
+            UsersQueryRouteCodec.encodeGlobalUsersHash("usr-42"),
+        )
+        assertEquals(
+            "#global-users",
+            UsersQueryRouteCodec.encodeGlobalUsersHash(null),
+        )
+    }
 }

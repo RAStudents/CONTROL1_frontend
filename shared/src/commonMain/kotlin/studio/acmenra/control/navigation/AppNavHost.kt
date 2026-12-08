@@ -14,6 +14,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.toRoute
 import studio.acmenra.control.core.access.domain.model.AccessStatus
+import studio.acmenra.control.core.access.domain.model.GlobalPermission
 import studio.acmenra.control.core.access.domain.model.RoutePermissionRequirement
 import studio.acmenra.control.core.access.domain.model.TenantPermission
 import studio.acmenra.control.core.network.auth.SessionState
@@ -22,6 +23,8 @@ import studio.acmenra.control.feature.devices.presentation.DevicesRouteContent
 import studio.acmenra.control.feature.events.domain.model.EventsAccessCapabilities
 import studio.acmenra.control.feature.events.domain.model.EventsQueryRouteCodec
 import studio.acmenra.control.feature.events.presentation.EventsRouteContent
+import studio.acmenra.control.feature.users.presentation.company.CompanyUsersRouteContent
+import studio.acmenra.control.feature.users.presentation.global.GlobalUsersRouteContent
 import studio.acmenra.control.navigation.components.LoadingPlaceholder
 import studio.acmenra.control.navigation.screen.CompaniesDashboardScreen
 
@@ -41,14 +44,35 @@ fun AppNavHost(
         when {
             sessionState == SessionState.Authenticated &&
                 destination?.hasRoute<LoginRoute>() == true -> {
-                val isEventsUrl =
+                val normalizedHash = urlHash?.removePrefix("#")?.trimStart('/')
+                when {
+                    UsersQueryRouteCodec.isGlobalUsersHash(urlHash) -> {
+                        navController.navigateToGlobalUsers(
+                            userId = UsersQueryRouteCodec.decodeGlobalUsersHash(urlHash),
+                        )
+                    }
+
+                    UsersQueryRouteCodec.isCompanyUsersHash(urlHash) -> {
+                        val (company, userId) = UsersQueryRouteCodec.decodeCompanyUsersHash(urlHash)
+                        navController.navigateToCompanyUsers(companyId = company, userId = userId)
+                    }
+
+                    normalizedHash == "companies_dashboard" || normalizedHash == "companies-dashboard" -> {
+                        navController.navigateToCompaniesDashboard()
+                    }
+
+                    DevicesQueryRouteCodec.isDevicesHash(urlHash) -> {
+                        val (company, healthFilter) = DevicesQueryRouteCodec.decodeHash(urlHash)
+                        navController.navigateToDevices(companyId = company, healthFilter = healthFilter)
+                    }
+
                     !urlHash.isNullOrBlank() &&
-                        (urlHash.startsWith("#events") || urlHash.startsWith("events"))
-                if (isEventsUrl) {
-                    val (company, _) = EventsQueryRouteCodec.decodeHash(urlHash)
-                    navController.navigateToEvents(companyId = company, queryHash = urlHash)
-                } else {
-                    navController.navigateToEvents()
+                        (urlHash.startsWith("#events") || urlHash.startsWith("events")) -> {
+                        val (company, _) = EventsQueryRouteCodec.decodeHash(urlHash)
+                        navController.navigateToEvents(companyId = company, queryHash = urlHash)
+                    }
+
+                    else -> navController.navigateToEvents()
                 }
             }
 
@@ -121,6 +145,9 @@ fun AppNavHost(
                     onNavigateToCompaniesDashboard = {
                         navController.navigateToCompaniesDashboard()
                     },
+                    onNavigateToGlobalUsers = {
+                        navController.navigateToGlobalUsers()
+                    },
                 ) { tenantContext ->
                     val perms = tenantContext.effectiveTenantPermissions
                     val isSupportOverride = tenantContext.accessStatus == AccessStatus.ACTIVE_SUPPORT_OVERRIDE
@@ -182,6 +209,9 @@ fun AppNavHost(
                     onNavigateToCompaniesDashboard = {
                         navController.navigateToCompaniesDashboard()
                     },
+                    onNavigateToGlobalUsers = {
+                        navController.navigateToGlobalUsers()
+                    },
                 ) { tenantContext ->
                     val isCompanyMatching = route.cleanCompanyId == tenantContext.companyId
                     LaunchedEffect(tenantContext.companyId, route.healthFilter, isCompanyMatching) {
@@ -203,9 +233,62 @@ fun AppNavHost(
             }
         }
 
+        composable<CompanyUsersRoute> { entry ->
+            if (sessionState == SessionState.Authenticated) {
+                val route = entry.toRoute<CompanyUsersRoute>()
+                val (urlCompany, urlUser) = UsersQueryRouteCodec.decodeCompanyUsersHash(urlHash)
+                val requestedCompanyId = route.cleanCompanyId ?: urlCompany
+                val initialUserId =
+                    route.cleanUserId ?: urlUser.takeIf {
+                        route.cleanCompanyId == null || urlCompany == null || urlCompany == route.cleanCompanyId
+                    }
+
+                TenantRouteGuard(
+                    requestedCompanyId = requestedCompanyId,
+                    requirement = RoutePermissionRequirement.Tenant(TenantPermission.USERS_READ),
+                    onNavigateToCompany = { newCompanyId ->
+                        navController.navigateToCompanyUsers(companyId = newCompanyId, userId = null)
+                    },
+                    onNavigateToCompaniesDashboard = {
+                        navController.navigateToCompaniesDashboard()
+                    },
+                    onNavigateToGlobalUsers = {
+                        navController.navigateToGlobalUsers()
+                    },
+                ) { tenantContext ->
+                    LaunchedEffect(tenantContext.companyId, initialUserId) {
+                        onUpdateUrlHash?.invoke(
+                            tenantContext.companyId,
+                            UsersQueryRouteCodec.encodeCompanyUsersHash(
+                                companyId = tenantContext.companyId,
+                                userId = initialUserId,
+                            ),
+                        )
+                    }
+
+                    CompanyUsersRouteContent(
+                        companyId = tenantContext.companyId,
+                        initialUserId = initialUserId,
+                        onSelectedUserChanged = { selectedUserId ->
+                            onUpdateUrlHash?.invoke(
+                                tenantContext.companyId,
+                                UsersQueryRouteCodec.encodeCompanyUsersHash(
+                                    companyId = tenantContext.companyId,
+                                    userId = selectedUserId,
+                                ),
+                            )
+                        },
+                    )
+                }
+            } else {
+                LoadingPlaceholder(modifier = Modifier.fillMaxSize())
+            }
+        }
+
         composable<CompaniesDashboardRoute> {
             if (sessionState == SessionState.Authenticated) {
                 VendorRouteGuard(
+                    requiredPermission = GlobalPermission.COMPANIES_MANAGE,
                     onAccessDenied = {
                         navController.navigateToEvents()
                     },
@@ -213,6 +296,38 @@ fun AppNavHost(
                     CompaniesDashboardScreen(
                         onSelectCompany = { companyId ->
                             navController.navigateToEvents(companyId)
+                        },
+                    )
+                }
+            } else {
+                LoadingPlaceholder(modifier = Modifier.fillMaxSize())
+            }
+        }
+
+        composable<GlobalUsersRoute> { entry ->
+            if (sessionState == SessionState.Authenticated) {
+                val route = entry.toRoute<GlobalUsersRoute>()
+                val initialUserId = route.cleanUserId ?: UsersQueryRouteCodec.decodeGlobalUsersHash(urlHash)
+                VendorRouteGuard(
+                    requiredPermission = GlobalPermission.GLOBAL_USERS_MANAGE,
+                    onAccessDenied = {
+                        navController.navigateToEvents()
+                    },
+                ) {
+                    LaunchedEffect(initialUserId) {
+                        onUpdateUrlHash?.invoke(
+                            "",
+                            UsersQueryRouteCodec.encodeGlobalUsersHash(initialUserId),
+                        )
+                    }
+
+                    GlobalUsersRouteContent(
+                        initialUserId = initialUserId,
+                        onSelectedUserChanged = { selectedUserId ->
+                            onUpdateUrlHash?.invoke(
+                                "",
+                                UsersQueryRouteCodec.encodeGlobalUsersHash(selectedUserId),
+                            )
                         },
                     )
                 }

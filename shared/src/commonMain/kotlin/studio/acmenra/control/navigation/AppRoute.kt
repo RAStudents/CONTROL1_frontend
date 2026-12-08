@@ -36,3 +36,25 @@ data class DevicesRoute(
     val cleanCompanyId: String?
         get() = companyId?.takeUnless { it.isBlank() || it == "null" }
 }
+
+@Serializable
+@SerialName("company_users")
+data class CompanyUsersRoute(
+    override val companyId: String? = null,
+    val userId: String? = null,
+) : TenantRoute {
+    val cleanCompanyId: String?
+        get() = companyId?.takeUnless { it.isBlank() || it == "null" }
+
+    val cleanUserId: String?
+        get() = userId?.takeUnless { it.isBlank() || it == "null" }
+}
+
+@Serializable
+@SerialName("global_users")
+data class GlobalUsersRoute(
+    val userId: String? = null,
+) : AppRoute {
+    val cleanUserId: String?
+        get() = userId?.takeUnless { it.isBlank() || it == "null" }
+}

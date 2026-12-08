@@ -65,7 +65,9 @@ import studio.acmenra.control.core.ui.generated.resources.restriction_admin_bloc
 import studio.acmenra.control.core.ui.generated.resources.restriction_billing_debt
 import studio.acmenra.control.core.ui.generated.resources.restriction_contact_label
 import studio.acmenra.control.core.ui.generated.resources.restriction_maintenance
+import studio.acmenra.control.core.ui.generated.resources.restriction_other
 import studio.acmenra.control.core.ui.generated.resources.restriction_reason_label
+import studio.acmenra.control.core.ui.generated.resources.restriction_security_compromise
 import studio.acmenra.control.core.ui.generated.resources.restriction_terms_violation
 import studio.acmenra.control.core.ui.generated.resources.restriction_unknown
 import studio.acmenra.control.core.ui.generated.resources.restriction_until_label
@@ -91,6 +93,8 @@ fun CompanyFrozenScreen(
             RestrictionType.MAINTENANCE -> stringResource(Res.string.restriction_maintenance)
             RestrictionType.ADMIN_BLOCKED -> stringResource(Res.string.restriction_admin_blocked)
             RestrictionType.TERMS_VIOLATION -> stringResource(Res.string.restriction_terms_violation)
+            RestrictionType.SECURITY_COMPROMISE -> stringResource(Res.string.restriction_security_compromise)
+            RestrictionType.OTHER -> stringResource(Res.string.restriction_other)
             RestrictionType.UNKNOWN, null -> stringResource(Res.string.restriction_unknown)
         }
 

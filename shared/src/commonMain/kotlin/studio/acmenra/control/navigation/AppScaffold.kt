@@ -43,6 +43,7 @@ import studio.acmenra.control.core.ui.components.LocalTopBarState
 import studio.acmenra.control.core.ui.components.TopBarState
 import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.company_switcher_all_vendor
+import studio.acmenra.control.core.ui.generated.resources.company_switcher_global_users
 import studio.acmenra.control.core.ui.theme.AmberDimens
 import studio.acmenra.control.navigation.components.CompanySelectionDialog
 import studio.acmenra.control.navigation.components.DesktopCompanySelector
@@ -93,6 +94,9 @@ fun AppScaffold(
                 destination.hasRoute<DevicesRoute>() ->
                     runCatching { backStackEntry?.toRoute<DevicesRoute>()?.companyId }.getOrNull()
 
+                destination.hasRoute<CompanyUsersRoute>() ->
+                    runCatching { backStackEntry?.toRoute<CompanyUsersRoute>()?.companyId }.getOrNull()
+
                 else -> null
             }
 
@@ -111,19 +115,20 @@ fun AppScaffold(
         val defaultTitle =
             when {
                 uiState.isOnVendorDashboard -> stringResource(Res.string.company_switcher_all_vendor)
+                uiState.isOnGlobalUsers -> stringResource(Res.string.company_switcher_global_users)
                 currentDestinationItem != null -> stringResource(currentDestinationItem.labelRes)
                 else -> ""
             }
         val title = topBarState.title ?: defaultTitle
 
         val displayCompanyName =
-            if (uiState.isOnVendorDashboard) {
-                stringResource(Res.string.company_switcher_all_vendor)
-            } else {
-                uiState.currentCompanyName.orEmpty()
+            when {
+                uiState.isOnVendorDashboard -> stringResource(Res.string.company_switcher_all_vendor)
+                uiState.isOnGlobalUsers -> stringResource(Res.string.company_switcher_global_users)
+                else -> uiState.currentCompanyName.orEmpty()
             }
-        val displayIsRestricted = if (uiState.isOnVendorDashboard) false else uiState.isRestricted
-        val effectiveSelectedCompanyId = if (uiState.isOnVendorDashboard) null else uiState.selectedCompanyId
+        val displayIsRestricted = if (uiState.isVendorMode) false else uiState.isRestricted
+        val effectiveSelectedCompanyId = if (uiState.isVendorMode) null else uiState.selectedCompanyId
 
         BoxWithConstraints(modifier = modifier.fillMaxSize()) {
             val isDesktopOrTablet = maxWidth >= AmberDimens.TabletBreakpoint
@@ -180,6 +185,11 @@ fun AppScaffold(
                                             companies = globalContext.memberCompanies,
                                             selectedCompanyId = effectiveSelectedCompanyId,
                                             canBrowseAllCompanies = TenantAccessResolver.canBrowseAll(globalContext),
+                                            canManageGlobalUsers =
+                                                TenantAccessResolver.canManageGlobalUsers(
+                                                    globalContext,
+                                                ),
+                                            isGlobalUsersSelected = uiState.isOnGlobalUsers,
                                             onSelectCompany = { companyId ->
                                                 if (companyId != effectiveSelectedCompanyId) {
                                                     navController.navigateToEvents(companyId)
@@ -187,6 +197,9 @@ fun AppScaffold(
                                             },
                                             onSelectAllCompanies = {
                                                 navController.navigateToCompaniesDashboard()
+                                            },
+                                            onSelectGlobalUsers = {
+                                                navController.navigateToGlobalUsers()
                                             },
                                             onOpenFullDialog = {
                                                 isCompanyDialogOpen = true
@@ -296,6 +309,8 @@ fun AppScaffold(
                     companies = globalContext.memberCompanies,
                     selectedCompanyId = effectiveSelectedCompanyId,
                     canBrowseAllCompanies = TenantAccessResolver.canBrowseAll(globalContext),
+                    canManageGlobalUsers = TenantAccessResolver.canManageGlobalUsers(globalContext),
+                    isGlobalUsersSelected = uiState.isOnGlobalUsers,
                     onSelectCompany = { companyId ->
                         isCompanyDialogOpen = false
                         if (companyId != effectiveSelectedCompanyId) {
@@ -305,6 +320,10 @@ fun AppScaffold(
                     onSelectAllCompanies = {
                         isCompanyDialogOpen = false
                         navController.navigateToCompaniesDashboard()
+                    },
+                    onSelectGlobalUsers = {
+                        isCompanyDialogOpen = false
+                        navController.navigateToGlobalUsers()
                     },
                     onDismiss = { isCompanyDialogOpen = false },
                 )

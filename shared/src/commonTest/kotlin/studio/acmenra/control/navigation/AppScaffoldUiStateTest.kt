@@ -122,7 +122,7 @@ class AppScaffoldUiStateTest {
 
         assertEquals("c1", uiState.selectedCompanyId)
         assertEquals("Acme Corp", uiState.currentCompanyName)
-        assertEquals(2, uiState.visibleItems.size)
+        assertEquals(3, uiState.visibleItems.size)
     }
 
     @Test
@@ -151,6 +151,41 @@ class AppScaffoldUiStateTest {
 
         assertTrue(uiState.canSwitch)
         assertTrue(uiState.isOnVendorDashboard)
-        assertEquals(2, uiState.visibleItems.size)
+        assertFalse(uiState.isOnGlobalUsers)
+        assertEquals(listOf(AppNavigationItem.CompaniesDashboard), uiState.visibleItems)
+    }
+
+    @Test
+    fun testAppScaffoldUiStateForGlobalUsersVendorMode() {
+        val globalContext =
+            GlobalUserContext(
+                userId = "u1",
+                serverTime = Instant.fromEpochMilliseconds(0),
+                globalPermissions = setOf(GlobalPermission.GLOBAL_USERS_MANAGE),
+                defaultCompanyId = null,
+                canBrowseAllCompanies = false,
+                memberCompanies = emptyList(),
+            )
+        val tenantState = TenantContextState.NotSelected
+
+        val destination =
+            NavDestinationBuilder(
+                navigator = ComposeNavigator(),
+                route = GlobalUsersRoute::class,
+                typeMap = emptyMap(),
+            ).build()
+
+        val uiState =
+            calculateAppScaffoldUiState(
+                globalContext = globalContext,
+                tenantState = tenantState,
+                destination = destination,
+                items = AppNavigationItem.DEFAULT_ITEMS,
+            )
+
+        assertFalse(uiState.isOnVendorDashboard)
+        assertTrue(uiState.isOnGlobalUsers)
+        assertTrue(uiState.isVendorMode)
+        assertEquals(listOf(AppNavigationItem.GlobalUsers), uiState.visibleItems)
     }
 }

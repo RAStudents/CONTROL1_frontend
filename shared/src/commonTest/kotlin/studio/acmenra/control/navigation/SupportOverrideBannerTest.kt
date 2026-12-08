@@ -95,4 +95,24 @@ class SupportOverrideBannerTest {
         assertEquals(Duration.ZERO, grant.remainingDurationNow())
         assertTrue(grant.isExpiredNow())
     }
+
+    @Test
+    fun testPermanentGrantRemainsActiveWithoutTtlCountdown() {
+        val grant =
+            SupportGrantInfo(
+                grantId = "g-perm",
+                status = SupportGrantStatus.ACTIVE,
+                mode = SupportMode.ENGINEERING_SUPPORT,
+                ticketReference = "SUP-999",
+                allowBillingOverride = true,
+                grantedByUserId = "vendor",
+                grantedAt = Instant.fromEpochMilliseconds(0),
+                expiresAt = null,
+                remainingTtlSec = null,
+                revokedAt = null,
+                runtimeState = SupportGrantRuntimeState.Active,
+            )
+        assertTrue(grant.isPermanent)
+        assertFalse(grant.isExpiredNow())
+    }
 }

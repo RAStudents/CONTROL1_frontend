@@ -24,6 +24,8 @@ class BrowserNavigationWasmTest {
             navController.createGraph(startDestination = LoginRoute) {
                 composable<LoginRoute> {}
                 composable<EventsRoute> {}
+                composable<CompanyUsersRoute> {}
+                composable<GlobalUsersRoute> {}
             }
         return navController
     }
@@ -119,6 +121,16 @@ class BrowserNavigationWasmTest {
             waitUntil(message = "Direct URL navigation to #events") {
                 window.location.hash == "#events?companyId=null&queryHash=null" &&
                     navController.currentDestination?.hasRoute<EventsRoute>() == true
+            }
+
+            navController.navigateToCompanyUsers(companyId = "comp-1", userId = "usr-7")
+            waitUntil(message = "Navigate to company users") {
+                navController.currentDestination?.hasRoute<CompanyUsersRoute>() == true
+            }
+
+            navController.navigateToGlobalUsers(userId = "usr-99")
+            waitUntil(message = "Navigate to global users") {
+                navController.currentDestination?.hasRoute<GlobalUsersRoute>() == true
             }
 
             bindJob.cancel()

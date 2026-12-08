@@ -9,6 +9,12 @@ object TenantAccessResolver {
 
     fun canBrowseAll(userContext: GlobalUserContext): Boolean = isVendorAdmin(userContext)
 
+    fun canManageGlobalUsers(userContext: GlobalUserContext): Boolean =
+        userContext.globalPermissions.contains(GlobalPermission.GLOBAL_USERS_MANAGE)
+
+    fun hasAnyVendorAccess(userContext: GlobalUserContext): Boolean =
+        canBrowseAll(userContext) || canManageGlobalUsers(userContext)
+
     fun hasAccess(
         userContext: GlobalUserContext,
         companyId: String?,

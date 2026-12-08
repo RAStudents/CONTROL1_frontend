@@ -1,0 +1,49 @@
+package studio.acmenra.control.navigation
+
+import studio.acmenra.control.core.access.domain.model.CompanyBrief
+import studio.acmenra.control.core.access.domain.model.CompanyStatus
+import studio.acmenra.control.core.access.domain.model.GlobalAccessState
+import studio.acmenra.control.core.access.domain.model.GlobalPermission
+import studio.acmenra.control.core.access.domain.model.GlobalUserContext
+import studio.acmenra.control.core.network.model.NetworkError
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Instant
+
+class VendorRouteGuardTest {
+    private fun ready(permissions: Set<GlobalPermission>): GlobalAccessState.Ready =
+        GlobalAccessState.Ready(
+            context =
+                GlobalUserContext(
+                    userId = "u1",
+                    serverTime = Instant.fromEpochMilliseconds(0),
+                    globalPermissions = permissions,
+                    defaultCompanyId = null,
+                    canBrowseAllCompanies = GlobalPermission.COMPANIES_MANAGE in permissions,
+                    memberCompanies = listOf(CompanyBrief("c1", "Acme", CompanyStatus.ACTIVE)),
+                ),
+        )
+
+    @Test
+    fun globalUsersRoutePermittedWithGlobalUsersManageWithoutCompaniesManage() {
+        val state = ready(setOf(GlobalPermission.GLOBAL_USERS_MANAGE))
+        val globalUsersDecision = resolveVendorGuardDecision(state, GlobalPermission.GLOBAL_USERS_MANAGE)
+        val companiesDecision = resolveVendorGuardDecision(state, GlobalPermission.COMPANIES_MANAGE)
+
+        assertIs<VendorGuardDecision.RenderContent>(globalUsersDecision)
+        assertEquals(VendorGuardDecision.AccessDenied, companiesDecision)
+    }
+
+    @Test
+    fun restrictedOrLoadingOrErrorStatesResolveDeterministically() {
+        assertEquals(VendorGuardDecision.ShowLoading, resolveVendorGuardDecision(GlobalAccessState.Idle))
+        assertEquals(
+            VendorGuardDecision.AccessDenied,
+            resolveVendorGuardDecision(GlobalAccessState.Restricted.NoCompaniesAvailable),
+        )
+        assertIs<VendorGuardDecision.GlobalError>(
+            resolveVendorGuardDecision(GlobalAccessState.Error(NetworkError.Unknown())),
+        )
+    }
+}

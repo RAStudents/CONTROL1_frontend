@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import studio.acmenra.control.core.access.domain.model.GlobalAccessState
+import studio.acmenra.control.core.access.domain.model.GlobalPermission
 import studio.acmenra.control.core.access.domain.model.GlobalUserContext
 import studio.acmenra.control.core.access.domain.usecase.ObserveGlobalAccessUseCase
 import studio.acmenra.control.core.access.domain.usecase.RefreshGlobalAccessUseCase
@@ -16,10 +17,41 @@ import studio.acmenra.control.core.network.auth.SessionManager
 import studio.acmenra.control.navigation.components.LoadingPlaceholder
 import studio.acmenra.control.navigation.screen.TenantErrorScreen
 
+sealed interface VendorGuardDecision {
+    data object ShowLoading : VendorGuardDecision
+
+    data class RenderContent(
+        val context: GlobalUserContext,
+    ) : VendorGuardDecision
+
+    data class GlobalError(
+        val state: GlobalAccessState.Error,
+    ) : VendorGuardDecision
+
+    data object AccessDenied : VendorGuardDecision
+}
+
+fun resolveVendorGuardDecision(
+    globalState: GlobalAccessState,
+    requiredPermission: GlobalPermission = GlobalPermission.COMPANIES_MANAGE,
+): VendorGuardDecision =
+    when (globalState) {
+        is GlobalAccessState.Idle, is GlobalAccessState.InitialLoading -> VendorGuardDecision.ShowLoading
+        is GlobalAccessState.Ready ->
+            if (requiredPermission in globalState.context.globalPermissions) {
+                VendorGuardDecision.RenderContent(globalState.context)
+            } else {
+                VendorGuardDecision.AccessDenied
+            }
+        is GlobalAccessState.Error -> VendorGuardDecision.GlobalError(globalState)
+        is GlobalAccessState.Restricted -> VendorGuardDecision.AccessDenied
+    }
+
 @Composable
 fun VendorRouteGuard(
     onAccessDenied: () -> Unit,
     modifier: Modifier = Modifier,
+    requiredPermission: GlobalPermission = GlobalPermission.COMPANIES_MANAGE,
     observeGlobalAccessUseCase: ObserveGlobalAccessUseCase = koinInject(),
     refreshGlobalAccessUseCase: RefreshGlobalAccessUseCase = koinInject(),
     sessionManager: SessionManager = koinInject(),
@@ -28,25 +60,18 @@ fun VendorRouteGuard(
     val globalState by observeGlobalAccessUseCase().collectAsState()
     val scope = rememberCoroutineScope()
 
-    when (val state = globalState) {
-        is GlobalAccessState.Idle, is GlobalAccessState.InitialLoading -> {
+    when (val decision = resolveVendorGuardDecision(globalState, requiredPermission)) {
+        is VendorGuardDecision.ShowLoading -> {
             LoadingPlaceholder(modifier)
         }
 
-        is GlobalAccessState.Ready -> {
-            if (TenantAccessResolver.canBrowseAll(state.context)) {
-                content(state.context)
-            } else {
-                LaunchedEffect(Unit) {
-                    onAccessDenied()
-                }
-                LoadingPlaceholder(modifier)
-            }
+        is VendorGuardDecision.RenderContent -> {
+            content(decision.context)
         }
 
-        is GlobalAccessState.Error -> {
+        is VendorGuardDecision.GlobalError -> {
             TenantErrorScreen(
-                error = state.error,
+                error = decision.state.error,
                 canSwitchCompany = false,
                 onRetry = {
                     scope.launch {
@@ -62,7 +87,7 @@ fun VendorRouteGuard(
             )
         }
 
-        is GlobalAccessState.Restricted -> {
+        is VendorGuardDecision.AccessDenied -> {
             LaunchedEffect(Unit) {
                 onAccessDenied()
             }

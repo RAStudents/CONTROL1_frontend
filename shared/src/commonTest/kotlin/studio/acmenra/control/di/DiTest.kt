@@ -3,6 +3,7 @@ package studio.acmenra.control.di
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.flowOf
 import org.koin.core.KoinApplication
+import org.koin.core.parameter.parametersOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -24,6 +25,8 @@ import studio.acmenra.control.core.network.model.TokenPair
 import studio.acmenra.control.core.ui.notice.ConnectivityMonitor
 import studio.acmenra.control.feature.auth.presentation.LoginViewModel
 import studio.acmenra.control.feature.events.presentation.EventsViewModel
+import studio.acmenra.control.feature.users.presentation.company.CompanyUsersViewModel
+import studio.acmenra.control.feature.users.presentation.global.GlobalUsersViewModel
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -160,6 +163,44 @@ class DiTest {
         val events1: EventsViewModel = koin.get()
         val events2: EventsViewModel = koin.get()
         assertNotSame(events1, events2)
+
+        val companyUsersVm: CompanyUsersViewModel =
+            koin.get { parametersOf("comp_1", null) }
+        assertNotNull(companyUsersVm)
+
+        val globalUsersVm: GlobalUsersViewModel =
+            koin.get { parametersOf(null) }
+        assertNotNull(globalUsersVm)
+    }
+
+    @Test
+    fun testMockUsersAppModuleResolvesViewModels() {
+        val mockKoin =
+            koinApplication {
+                allowOverride(true)
+                modules(
+                    createAppModule(useMockDevices = true, useMockUsers = true),
+                    module {
+                        single<TokenStorage> { FakeTokenStorage() }
+                        single<ConnectivityMonitor> {
+                            object : ConnectivityMonitor {
+                                override val isOnline = flowOf(true)
+                            }
+                        }
+                        single { ApiConfig(apiBaseUrl = "https://api.example.com") }
+                    },
+                )
+            }
+        try {
+            val companyUsersVm: CompanyUsersViewModel =
+                mockKoin.koin.get { parametersOf("comp_1", null) }
+            val globalUsersVm: GlobalUsersViewModel =
+                mockKoin.koin.get { parametersOf("usr_vendor") }
+            assertNotNull(companyUsersVm)
+            assertNotNull(globalUsersVm)
+        } finally {
+            mockKoin.close()
+        }
     }
 
     @Test

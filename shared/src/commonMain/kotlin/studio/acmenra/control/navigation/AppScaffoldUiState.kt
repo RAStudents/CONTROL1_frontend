@@ -19,7 +19,11 @@ data class AppScaffoldUiState(
     val activeSupportGrant: SupportGrantInfo?,
     val isOnVendorDashboard: Boolean,
     val effectiveCompanyId: String?,
-)
+    val isOnGlobalUsers: Boolean = false,
+) {
+    val isVendorMode: Boolean
+        get() = isOnVendorDashboard || isOnGlobalUsers
+}
 
 fun calculateAppScaffoldUiState(
     globalContext: GlobalUserContext?,
@@ -27,6 +31,7 @@ fun calculateAppScaffoldUiState(
     destination: NavDestination?,
     items: List<AppNavigationItem>,
     routeCompanyId: String? = null,
+    vendorItems: List<AppNavigationItem> = AppNavigationItem.VENDOR_ITEMS,
 ): AppScaffoldUiState {
     val authorizedContext = (tenantState as? TenantContextState.Authorized)?.context
     val currentCompanyId = authorizedContext?.companyId
@@ -34,8 +39,25 @@ fun calculateAppScaffoldUiState(
         currentCompanyId?.ifBlank { null }
             ?: globalContext?.let { TenantAccessResolver.resolveFallbackCompanyId(it) }
 
+    val isOnVendorDashboard =
+        destination?.hasRoute<CompaniesDashboardRoute>() == true &&
+            globalContext?.let(TenantAccessResolver::canBrowseAll) == true
+
+    val isOnGlobalUsers =
+        destination?.hasRoute<GlobalUsersRoute>() == true &&
+            globalContext?.let(TenantAccessResolver::canManageGlobalUsers) == true
+
+    val isVendorMode = isOnVendorDashboard || isOnGlobalUsers
+
     val visibleItems =
-        if (tenantState is TenantContextState.Restricted.NoPermissions) {
+        if (isVendorMode) {
+            AppNavigationItem.filterVisibleNavigationItems(
+                items = vendorItems,
+                authorizedContext = null,
+                globalContext = globalContext,
+                effectiveCompanyId = null,
+            )
+        } else if (tenantState is TenantContextState.Restricted.NoPermissions) {
             emptyList()
         } else if (authorizedContext != null) {
             AppNavigationItem.filterVisibleNavigationItems(
@@ -77,17 +99,20 @@ fun calculateAppScaffoldUiState(
             currentCompanyStatus == CompanyStatus.RESTRICTED
     val canSwitch =
         globalContext != null &&
-            (globalContext.hasMultipleCompanies || TenantAccessResolver.canBrowseAll(globalContext))
+            (
+                globalContext.hasMultipleCompanies ||
+                    TenantAccessResolver.canBrowseAll(globalContext) ||
+                    (
+                        TenantAccessResolver.canManageGlobalUsers(globalContext) &&
+                            globalContext.memberCompanies.isNotEmpty()
+                    )
+            )
 
     val isSupportOverrideActive =
         authorizedContext?.accessStatus == AccessStatus.ACTIVE_SUPPORT_OVERRIDE &&
             authorizedContext.supportGrant != null &&
             !authorizedContext.isSupportGrantLocallyExpired
     val activeSupportGrant = if (isSupportOverrideActive) authorizedContext.supportGrant else null
-
-    val isOnVendorDashboard =
-        destination?.hasRoute<CompaniesDashboardRoute>() == true &&
-            globalContext?.let(TenantAccessResolver::canBrowseAll) == true
 
     return AppScaffoldUiState(
         visibleItems = visibleItems,
@@ -100,5 +125,6 @@ fun calculateAppScaffoldUiState(
         activeSupportGrant = activeSupportGrant,
         isOnVendorDashboard = isOnVendorDashboard,
         effectiveCompanyId = effectiveCompanyId,
+        isOnGlobalUsers = isOnGlobalUsers,
     )
 }

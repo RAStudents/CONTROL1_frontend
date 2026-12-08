@@ -17,8 +17,11 @@ import org.w3c.dom.events.Event
 import studio.acmenra.control.di.initKoin
 import studio.acmenra.control.feature.events.domain.model.EventsQueryRouteCodec
 import studio.acmenra.control.navigation.CompaniesDashboardRoute
+import studio.acmenra.control.navigation.CompanyUsersRoute
 import studio.acmenra.control.navigation.EventsRoute
+import studio.acmenra.control.navigation.GlobalUsersRoute
 import studio.acmenra.control.navigation.LoginRoute
+import studio.acmenra.control.navigation.UsersQueryRouteCodec
 
 @OptIn(
     ExperimentalComposeUiApi::class,
@@ -85,6 +88,15 @@ fun main() {
                                     "#events?companyId=${cleanCompany ?: "null"}"
                                 }
                             }
+                        } else if (entry.destination.hasRoute<CompanyUsersRoute>()) {
+                            val route = entry.toRoute<CompanyUsersRoute>()
+                            UsersQueryRouteCodec.encodeCompanyUsersHash(
+                                companyId = route.cleanCompanyId,
+                                userId = route.cleanUserId,
+                            )
+                        } else if (entry.destination.hasRoute<GlobalUsersRoute>()) {
+                            val route = entry.toRoute<GlobalUsersRoute>()
+                            UsersQueryRouteCodec.encodeGlobalUsersHash(userId = route.cleanUserId)
                         } else if (entry.destination.hasRoute<LoginRoute>()) {
                             "#login"
                         } else if (entry.destination.hasRoute<CompaniesDashboardRoute>()) {

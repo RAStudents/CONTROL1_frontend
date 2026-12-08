@@ -6,19 +6,26 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import studio.acmenra.control.core.access.domain.model.AuthorizedTenantContext
+import studio.acmenra.control.core.access.domain.model.GlobalPermission
 import studio.acmenra.control.core.access.domain.model.GlobalUserContext
 import studio.acmenra.control.core.access.domain.model.RoutePermissionRequirement
 import studio.acmenra.control.core.access.domain.model.TenantPermission
 import studio.acmenra.control.core.ui.generated.resources.Res
+import studio.acmenra.control.core.ui.generated.resources.ic_company
 import studio.acmenra.control.core.ui.generated.resources.ic_nav_devices
 import studio.acmenra.control.core.ui.generated.resources.ic_nav_events
+import studio.acmenra.control.core.ui.generated.resources.ic_nav_users
+import studio.acmenra.control.core.ui.generated.resources.nav_item_companies_dashboard
+import studio.acmenra.control.core.ui.generated.resources.nav_item_company_users
 import studio.acmenra.control.core.ui.generated.resources.nav_item_devices
 import studio.acmenra.control.core.ui.generated.resources.nav_item_events
+import studio.acmenra.control.core.ui.generated.resources.nav_item_global_users
 
 sealed interface AppNavigationItem {
     val labelRes: StringResource
     val iconRes: DrawableResource
     val requiredPermission: RoutePermissionRequirement? get() = null
+    val requiredGlobalPermission: GlobalPermission? get() = null
 
     fun isSelected(destination: NavDestination?): Boolean
 
@@ -59,8 +66,58 @@ sealed interface AppNavigationItem {
         }
     }
 
+    data object CompanyUsers : AppNavigationItem {
+        override val labelRes: StringResource = Res.string.nav_item_company_users
+        override val iconRes: DrawableResource = Res.drawable.ic_nav_users
+        override val requiredPermission: RoutePermissionRequirement =
+            RoutePermissionRequirement.Tenant(TenantPermission.USERS_READ)
+
+        override fun isSelected(destination: NavDestination?): Boolean =
+            destination?.hasRoute<CompanyUsersRoute>() == true
+
+        override fun navigate(
+            navController: NavController,
+            companyId: String?,
+        ) {
+            navController.navigateToCompanyUsers(companyId = companyId)
+        }
+    }
+
+    data object CompaniesDashboard : AppNavigationItem {
+        override val labelRes: StringResource = Res.string.nav_item_companies_dashboard
+        override val iconRes: DrawableResource = Res.drawable.ic_company
+        override val requiredGlobalPermission: GlobalPermission = GlobalPermission.COMPANIES_MANAGE
+
+        override fun isSelected(destination: NavDestination?): Boolean =
+            destination?.hasRoute<CompaniesDashboardRoute>() == true
+
+        override fun navigate(
+            navController: NavController,
+            companyId: String?,
+        ) {
+            navController.navigateToCompaniesDashboard()
+        }
+    }
+
+    data object GlobalUsers : AppNavigationItem {
+        override val labelRes: StringResource = Res.string.nav_item_global_users
+        override val iconRes: DrawableResource = Res.drawable.ic_nav_users
+        override val requiredGlobalPermission: GlobalPermission = GlobalPermission.GLOBAL_USERS_MANAGE
+
+        override fun isSelected(destination: NavDestination?): Boolean =
+            destination?.hasRoute<GlobalUsersRoute>() == true
+
+        override fun navigate(
+            navController: NavController,
+            companyId: String?,
+        ) {
+            navController.navigateToGlobalUsers()
+        }
+    }
+
     companion object {
-        val DEFAULT_ITEMS: List<AppNavigationItem> by lazy { listOf(Events, Devices) }
+        val DEFAULT_ITEMS: List<AppNavigationItem> by lazy { listOf(Events, Devices, CompanyUsers) }
+        val VENDOR_ITEMS: List<AppNavigationItem> by lazy { listOf(CompaniesDashboard, GlobalUsers) }
 
         fun filterVisibleNavigationItems(
             items: List<AppNavigationItem>,
@@ -71,8 +128,11 @@ sealed interface AppNavigationItem {
                     ?: globalContext?.let(TenantAccessResolver::resolveFallbackCompanyId),
         ): List<AppNavigationItem> =
             items.filter { item ->
+                val globalPerm = item.requiredGlobalPermission
                 val perm = item.requiredPermission
                 when {
+                    globalPerm != null ->
+                        globalContext != null && globalPerm in globalContext.globalPermissions
                     perm == null -> true
                     authorizedContext != null -> perm.isSatisfiedBy(authorizedContext)
                     globalContext != null && TenantAccessResolver.canBrowseAll(globalContext) ->

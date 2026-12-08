@@ -577,4 +577,14 @@
     <string name="users_mode_label">Режим</string>
     <string name="users_filter_extra_all">Все</string>
     <string name="users_filter_extra_selected">Выбрано: %1$d</string>
+    <string name="users_filter_scope_short">Категория</string>
+    <string name="users_sort_short">Сортировка</string>
+    <string name="users_table_col_account">Аккаунт</string>
+    <string name="users_table_col_global_perms">Глобальные права</string>
+    <string name="users_table_col_companies">Компании</string>
+    <string name="users_table_col_last_login">Последний вход</string>
+    <string name="users_label_no_companies">Нет компаний</string>
+    <string name="users_label_no_global_permissions">Нет глобальных прав</string>
+    <string name="users_tab_companies_short">Компании</string>
+    <string name="users_tab_grants_short">Гранты</string>
 </resources>

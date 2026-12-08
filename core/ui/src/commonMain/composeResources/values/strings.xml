@@ -577,4 +577,14 @@
     <string name="users_mode_label">Mode</string>
     <string name="users_filter_extra_all">All</string>
     <string name="users_filter_extra_selected">Selected: %1$d</string>
+    <string name="users_filter_scope_short">Scope</string>
+    <string name="users_sort_short">Sort</string>
+    <string name="users_table_col_account">Account</string>
+    <string name="users_table_col_global_perms">Global rights</string>
+    <string name="users_table_col_companies">Companies</string>
+    <string name="users_table_col_last_login">Last login</string>
+    <string name="users_label_no_companies">No companies</string>
+    <string name="users_label_no_global_permissions">No global rights</string>
+    <string name="users_tab_companies_short">Companies</string>
+    <string name="users_tab_grants_short">Grants</string>
 </resources>

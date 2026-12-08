@@ -275,6 +275,10 @@ object AmberDimens {
     val UsersFilterMoreWidth = 164.dp
     val UsersFilterModeWidth = 208.dp
     val UsersFilterTermWidth = 180.dp
+    val UsersFilterAccountStatusWidth = 172.dp
+    val UsersFilterFirstLoginWidth = 204.dp
+    val UsersFilterScopeWidth = 188.dp
+    val UsersFilterSortWidth = 172.dp
     val UsersGapTiny = 4.dp
     val UsersCardPadding = 12.dp
 }

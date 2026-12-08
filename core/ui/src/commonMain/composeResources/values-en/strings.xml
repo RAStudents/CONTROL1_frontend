@@ -15,6 +15,7 @@
     <string name="support_mode_unknown">Support</string>
     <string name="support_banner_details_format">%1$s • %2$s</string>
     <string name="support_remaining_time">Remaining: %1$s</string>
+    <string name="support_remaining_permanent">Permanent</string>
     <string name="support_grant_expired">Override expired</string>
 
     <!-- Company Switcher -->
@@ -260,6 +261,8 @@
     <string name="restriction_maintenance">Maintenance in progress</string>
     <string name="restriction_admin_blocked">Blocked by administrator</string>
     <string name="restriction_terms_violation">Terms of service violation</string>
+    <string name="restriction_security_compromise">Security compromise</string>
+    <string name="restriction_other">Other reason</string>
     <string name="restriction_unknown">Access restricted</string>
     <string name="restriction_reason_label">Reason: %1$s</string>
     <string name="restriction_until_label">Active until: %1$s</string>
@@ -337,4 +340,241 @@
     <string name="devices_error_validation">Check the entered fields</string>
     <string name="devices_error_no_connection">No connection to server</string>
     <string name="devices_error_generic">Operation failed</string>
+
+    <!-- Users & Navigation -->
+    <string name="nav_item_company_users">Users</string>
+    <string name="nav_item_global_users">All users</string>
+    <string name="nav_item_companies_dashboard">Companies</string>
+    <string name="company_switcher_global_users">All users (Vendor)</string>
+
+    <string name="users_company_title">Company users</string>
+    <string name="users_global_title">All users</string>
+    <string name="users_tab_members">Members</string>
+    <string name="users_tab_support_grants">Support access</string>
+    <string name="users_tab_account_companies">Account &amp; Companies</string>
+    <string name="users_tab_history">History</string>
+    <string name="users_tab_profile">Profile</string>
+
+    <string name="users_action_add_member">Add user</string>
+    <string name="users_action_create_account">Create account</string>
+    <string name="users_action_edit">Edit</string>
+    <string name="users_action_save">Save</string>
+    <string name="users_action_cancel">Cancel</string>
+    <string name="users_action_back">Back</string>
+    <string name="users_action_retry">Retry</string>
+    <string name="users_action_transfer_email">Transfer membership</string>
+    <string name="users_action_suspend">Suspend</string>
+    <string name="users_action_resume">Resume</string>
+    <string name="users_action_remove">Remove membership</string>
+    <string name="users_action_freeze">Freeze account</string>
+    <string name="users_action_unfreeze">Unfreeze account</string>
+    <string name="users_action_resend_credentials">Resend credentials</string>
+    <string name="users_action_add_membership">Add membership</string>
+    <string name="users_action_issue_grant">Issue SupportGrant</string>
+    <string name="users_action_edit_grant">Edit grant</string>
+    <string name="users_action_revoke_grant">Revoke grant</string>
+    <string name="users_action_load_more">Load more</string>
+
+    <string name="users_search_company_placeholder">Search by name, email or position...</string>
+    <string name="users_search_grants_placeholder">Search by email or ticket...</string>
+    <string name="users_search_global_placeholder">Search by email, note, name or company...</string>
+
+    <string name="users_filter_state_all">All states</string>
+    <string name="users_filter_state_active">Active</string>
+    <string name="users_filter_state_suspended">Suspended</string>
+    <string name="users_filter_state_expired">Expired</string>
+
+    <string name="users_filter_login_all">All logins</string>
+    <string name="users_filter_login_pending">Pending first login</string>
+    <string name="users_filter_login_logged_in">Logged in</string>
+
+    <string name="users_filter_role_all">All roles</string>
+    <string name="users_filter_role_admin">Administrator</string>
+    <string name="users_filter_role_operator">Operator</string>
+    <string name="users_filter_role_observer">Observer</string>
+    <string name="users_filter_role_custom">Custom permissions</string>
+
+    <string name="users_filter_term_all">All terms</string>
+    <string name="users_filter_term_permanent">Permanent</string>
+    <string name="users_filter_term_temporary">Temporary</string>
+
+    <string name="users_filter_account_all">All accounts</string>
+    <string name="users_filter_account_active">Active</string>
+    <string name="users_filter_account_frozen">Frozen</string>
+
+    <string name="users_filter_scope_all">All scopes</string>
+    <string name="users_filter_scope_global_admin">Global admins</string>
+    <string name="users_filter_scope_no_companies">No companies</string>
+    <string name="users_filter_scope_has_grant">Has SupportGrant</string>
+
+    <string name="users_sort_email">Email (A-Z)</string>
+    <string name="users_sort_created">Newest created</string>
+    <string name="users_sort_last_login">Recent login</string>
+
+    <string name="users_badge_frozen">Frozen</string>
+    <string name="users_badge_pending_login">Pending first login</string>
+    <string name="users_badge_permanent">Permanent</string>
+    <string name="users_badge_until">Until %1$s</string>
+    <string name="users_badge_extra_origins">Additional access</string>
+    <string name="users_badge_billing_override">Billing override</string>
+    <string name="users_badge_companies_count">%1$d companies</string>
+
+    <string name="users_origin_direct">Direct membership</string>
+    <string name="users_origin_vendor_global">Vendor global</string>
+    <string name="users_origin_support_grant">SupportGrant</string>
+    <string name="users_origin_unknown">Unknown source</string>
+
+    <string name="users_field_email">Email</string>
+    <string name="users_field_full_name">Full name</string>
+    <string name="users_field_position">Position / comment</string>
+    <string name="users_field_expires_at">End date (YYYY-MM-DD, inclusive)</string>
+    <string name="users_field_permanent">Permanent membership</string>
+    <string name="users_field_admin_note">Administrator note</string>
+    <string name="users_field_target_email">Destination Email</string>
+    <string name="users_field_company">Company</string>
+    <string name="users_field_ticket_ref">Ticket reference</string>
+    <string name="users_field_grant_permanent">Permanent SupportGrant</string>
+    <string name="users_field_grant_expires_iso">Expires at (ISO-8601 UTC, e.g. 2026-12-31T23:59:00Z)</string>
+    <string name="users_field_billing_override">Allow billing override</string>
+    <string name="users_hint_billing_override_requires_companies_manage">Requires COMPANIES_MANAGE permission</string>
+    <string name="users_field_freeze_cause">Freeze cause</string>
+    <string name="users_field_freeze_reason">Reason (required)</string>
+    <string name="users_field_freeze_until">Until (optional ISO-8601)</string>
+    <string name="users_field_freeze_contact">Support contact (optional)</string>
+    <string name="users_field_initial_membership">Also add initial company membership</string>
+    <string name="users_label_timezone">Company timezone: %1$s</string>
+    <string name="users_label_permissions">Permissions</string>
+    <string name="users_label_global_permissions">Global permissions</string>
+    <string name="users_label_support_permissions">Support permissions</string>
+    <string name="users_label_effective_origins">Effective access origins</string>
+    <string name="users_label_self_card_notice">You cannot change your own permissions, term, or remove/suspend/transfer your own membership.</string>
+    <string name="users_label_last_login">Last login: %1$s</string>
+    <string name="users_label_never_logged_in">Never logged in</string>
+    <string name="users_label_granted_by">Granted by: %1$s</string>
+
+    <string name="users_confirm_suspend_title">Suspend membership?</string>
+    <string name="users_confirm_remove_title">Remove membership?</string>
+    <string name="users_confirm_transfer_title">Transfer membership to another Email</string>
+    <string name="users_confirm_revoke_grant_title">Revoke SupportGrant?</string>
+    <string name="users_warning_other_origins_preserved">This operation changes only direct membership. Other active access sources (SupportGrant or Vendor Global) will NOT be revoked.</string>
+
+    <string name="users_empty_company">No company members yet</string>
+    <string name="users_empty_grants">No active SupportGrants in this company</string>
+    <string name="users_empty_global">No accounts found</string>
+    <string name="users_empty_filtered">No users match the selected filters</string>
+    <string name="users_empty_history">No management history events</string>
+    <string name="users_select_member_hint">Select a user to view details</string>
+
+    <string name="users_notice_created_new">New account created and added to company</string>
+    <string name="users_notice_attached_existing">Existing account attached to company</string>
+    <string name="users_notice_saved">Changes saved</string>
+    <string name="users_notice_transferred">Membership transferred</string>
+    <string name="users_notice_suspended">Membership suspended</string>
+    <string name="users_notice_resumed">Membership resumed</string>
+    <string name="users_notice_removed">Membership removed</string>
+    <string name="users_notice_frozen">Account frozen</string>
+    <string name="users_notice_unfrozen">Account unfrozen</string>
+    <string name="users_notice_grant_saved">SupportGrant saved</string>
+    <string name="users_notice_grant_revoked">SupportGrant revoked</string>
+    <string name="users_notice_credentials_resent">Credentials resent</string>
+
+    <string name="users_error_load">Failed to load users</string>
+    <string name="users_error_already_in_company">User already has a membership in this company</string>
+    <string name="users_error_account_frozen">Account is globally frozen</string>
+    <string name="users_error_state_conflict">Operation violates administrator or state invariant</string>
+    <string name="users_error_grant_exists">An active SupportGrant already exists for this user and company</string>
+    <string name="users_error_self_modification">Self-modification is forbidden for this action</string>
+    <string name="users_error_privilege_escalation">Cannot grant permissions you do not possess</string>
+    <string name="users_error_permission_denied">Insufficient permissions for this operation</string>
+    <string name="users_error_rate_limited">Too many requests, please wait before retrying</string>
+    <string name="users_error_validation">Check the entered fields</string>
+    <string name="users_error_generic">Operation failed</string>
+
+    <string name="perm_events_read">View events</string>
+    <string name="perm_events_review">Review events</string>
+    <string name="perm_devices_read">View devices</string>
+    <string name="perm_devices_create">Create devices</string>
+    <string name="perm_devices_update">Update devices</string>
+    <string name="perm_devices_delete">Delete devices</string>
+    <string name="perm_reports_read">View reports</string>
+    <string name="perm_reports_export">Export reports</string>
+    <string name="perm_dictionaries_read">View dictionaries</string>
+    <string name="perm_dictionaries_manage">Manage dictionaries</string>
+    <string name="perm_audit_read">View audit log</string>
+    <string name="perm_users_read">View company users</string>
+    <string name="perm_users_manage">Manage company users</string>
+    <string name="perm_global_companies_monitor">Monitor companies</string>
+    <string name="perm_global_companies_manage">Manage companies</string>
+    <string name="perm_global_users_manage">Manage global users</string>
+    <string name="perm_support_diagnostics">Device diagnostics</string>
+    <string name="perm_support_restart">Restart device</string>
+    <string name="perm_support_token_rotate">Rotate device token</string>
+
+    <string name="users_filter_permissions_short">Permissions</string>
+    <string name="users_filter_status_short">Status</string>
+    <string name="users_filter_more">Filters</string>
+    <string name="users_filter_more_count">Filters • %1$d</string>
+    <string name="users_filter_first_login_title">First login</string>
+    <string name="users_filter_term_title">Term</string>
+    <string name="users_filter_reset">Reset filters</string>
+    <string name="users_mode_members">Members</string>
+    <string name="users_mode_grants">Support access</string>
+
+    <string name="users_table_col_name_email">Name &amp; Email</string>
+    <string name="users_table_col_position">Position</string>
+    <string name="users_table_col_permissions">Permissions</string>
+    <string name="users_table_col_expires_at">Active until</string>
+    <string name="users_badge_pending_short">Pending login</string>
+    <string name="users_badge_more_count">+%1$d</string>
+
+    <string name="users_label_active_until">Active until: %1$s</string>
+    <string name="users_label_active_until_tz">Active until: %1$s (%2$s)</string>
+    <string name="users_label_more_actions">More actions</string>
+    <string name="users_action_transfer_email_short">Transfer to another Email</string>
+    <string name="users_label_no_permissions">No permissions assigned</string>
+
+    <string name="users_form_add_title">Add member</string>
+    <string name="users_form_edit_title">Edit member</string>
+    <string name="users_label_term_section">Term</string>
+    <string name="users_field_permanent_short">Permanent</string>
+    <string name="users_field_expires_display">Active until</string>
+    <string name="users_field_expires_hint">DD.MM.YYYY</string>
+    <string name="users_action_pick_date">Pick date</string>
+    <string name="users_date_picker_title">Select end date</string>
+    <string name="users_action_apply_date">Select</string>
+    <string name="users_label_role_presets">Role presets</string>
+    <string name="users_label_custom_preset">Custom</string>
+    <string name="users_hint_preset_collapsed">Preset unavailable with your current permissions</string>
+    <string name="users_hint_perm_locked_self">Your own permissions and term are protected</string>
+    <string name="users_hint_perm_locked_grantable">Permissions outside your role remain locked</string>
+    <string name="users_hint_perm_locked_prereq">Required base permission is outside your role</string>
+    <string name="users_hint_perm_locked_dependent">Required by a locked permission</string>
+
+    <string name="users_validation_email_invalid">Enter a valid Email</string>
+    <string name="users_validation_full_name_required">Enter full name</string>
+    <string name="users_validation_date_required">Enter an end date or enable Permanent</string>
+    <string name="users_validation_date_format">Invalid date (use DD.MM.YYYY or YYYY-MM-DD)</string>
+    <string name="users_validation_date_past">End date cannot be in the past</string>
+    <string name="users_validation_transfer_same_email">Destination Email must differ from current</string>
+
+    <string name="users_confirm_discard_for_transfer_title">Discard unsaved changes?</string>
+    <string name="users_confirm_discard_for_transfer_body">Unsaved changes in the edit form will be discarded before transferring membership.</string>
+    <string name="users_action_discard_and_transfer">Discard and transfer</string>
+
+    <string name="users_companies_loading">Loading companies...</string>
+    <string name="users_companies_empty">No companies available</string>
+    <string name="users_companies_error">Failed to load companies</string>
+    <string name="users_companies_degraded_hint">Showing only your member companies (COMPANIES_MONITOR is absent)</string>
+    <string name="users_label_timezone_selected_company">Timezone follows the selected company</string>
+    <string name="users_hint_global_perm_locked">Global permissions outside your own role remain locked</string>
+    <string name="users_notice_user_not_found">User not found</string>
+    <string name="users_error_transfer_suspended">Cannot transfer a suspended membership</string>
+    <string name="users_table_col_status">Status</string>
+    <string name="users_badge_status_active">Active</string>
+    <string name="users_badge_status_suspended">Suspended</string>
+    <string name="users_badge_status_expired">Expired</string>
+    <string name="users_search_label">Search</string>
+    <string name="users_mode_label">Mode</string>
+    <string name="users_filter_extra_all">All</string>
+    <string name="users_filter_extra_selected">Selected: %1$d</string>
 </resources>

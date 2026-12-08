@@ -260,9 +260,27 @@ object AmberDimens {
     val EventsListFooterPadding = 16.dp
     val EventsOffscreenPillElevation = 2.dp
     val EventsMinVisibleCardHeight = 24.dp
+
+    // Users screens tokens
+    val UsersListPaneWidth = 360.dp
+    val UsersDetailPaneWidth = 380.dp
+    val UsersEditorDialogMinWidth = 680.dp
+    val UsersEditorDialogMaxWidth = 880.dp
+    val UsersEditorLeftColumnWidth = 310.dp
+    val UsersPermissionTwoColMinWidth = 480.dp
+    val UsersTableRowMinHeight = 68.dp
+    val UsersFilterFieldHeight = 48.dp
+    val UsersFilterRoleWidth = 188.dp
+    val UsersFilterStatusWidth = 188.dp
+    val UsersFilterMoreWidth = 164.dp
+    val UsersFilterModeWidth = 208.dp
+    val UsersFilterTermWidth = 180.dp
+    val UsersGapTiny = 4.dp
+    val UsersCardPadding = 12.dp
 }
 
 object AmberBreakpoints {
+    val UsersFilterCompact = 600.dp
     val EventsCompact = 840.dp
     val EventsMedium = EventsCompact
     val EventsWide = 1120.dp

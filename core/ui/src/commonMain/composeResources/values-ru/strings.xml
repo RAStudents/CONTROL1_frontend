@@ -15,6 +15,7 @@
     <string name="support_mode_unknown">Поддержка</string>
     <string name="support_banner_details_format">%1$s • %2$s</string>
     <string name="support_remaining_time">Осталось: %1$s</string>
+    <string name="support_remaining_permanent">Бессрочный</string>
     <string name="support_grant_expired">Срок действия истёк</string>
 
     <!-- Company Switcher -->
@@ -260,6 +261,8 @@
     <string name="restriction_maintenance">Техническое обслуживание</string>
     <string name="restriction_admin_blocked">Заблокировано администратором</string>
     <string name="restriction_terms_violation">Нарушение условий использования</string>
+    <string name="restriction_security_compromise">Компрометация безопасности</string>
+    <string name="restriction_other">Другая причина</string>
     <string name="restriction_unknown">Ограничение доступа</string>
     <string name="restriction_reason_label">Причина: %1$s</string>
     <string name="restriction_until_label">Действует до: %1$s</string>
@@ -337,4 +340,241 @@
     <string name="devices_error_validation">Проверьте введённые поля</string>
     <string name="devices_error_no_connection">Нет подключения к серверу</string>
     <string name="devices_error_generic">Не удалось выполнить операцию</string>
+
+    <!-- Users & Navigation -->
+    <string name="nav_item_company_users">Пользователи</string>
+    <string name="nav_item_global_users">Все пользователи</string>
+    <string name="nav_item_companies_dashboard">Компании</string>
+    <string name="company_switcher_global_users">Все пользователи (Вендор)</string>
+
+    <string name="users_company_title">Пользователи компании</string>
+    <string name="users_global_title">Все пользователи</string>
+    <string name="users_tab_members">Сотрудники</string>
+    <string name="users_tab_support_grants">Инженерный доступ</string>
+    <string name="users_tab_account_companies">Аккаунт и компании</string>
+    <string name="users_tab_history">История</string>
+    <string name="users_tab_profile">Профиль</string>
+
+    <string name="users_action_add_member">Добавить пользователя</string>
+    <string name="users_action_create_account">Создать аккаунт</string>
+    <string name="users_action_edit">Редактировать</string>
+    <string name="users_action_save">Сохранить</string>
+    <string name="users_action_cancel">Отмена</string>
+    <string name="users_action_back">Назад</string>
+    <string name="users_action_retry">Повторить</string>
+    <string name="users_action_transfer_email">Передать членство</string>
+    <string name="users_action_suspend">Приостановить</string>
+    <string name="users_action_resume">Возобновить</string>
+    <string name="users_action_remove">Удалить членство</string>
+    <string name="users_action_freeze">Заморозить аккаунт</string>
+    <string name="users_action_unfreeze">Разморозить аккаунт</string>
+    <string name="users_action_resend_credentials">Повторно отправить данные</string>
+    <string name="users_action_add_membership">Добавить членство</string>
+    <string name="users_action_issue_grant">Выдать SupportGrant</string>
+    <string name="users_action_edit_grant">Изменить грант</string>
+    <string name="users_action_revoke_grant">Отозвать грант</string>
+    <string name="users_action_load_more">Загрузить ещё</string>
+
+    <string name="users_search_company_placeholder">Поиск по ФИО, Email или должности...</string>
+    <string name="users_search_grants_placeholder">Поиск по Email или тикету...</string>
+    <string name="users_search_global_placeholder">Поиск по Email, заметке, ФИО или компании...</string>
+
+    <string name="users_filter_state_all">Все статусы</string>
+    <string name="users_filter_state_active">Активные</string>
+    <string name="users_filter_state_suspended">Приостановленные</string>
+    <string name="users_filter_state_expired">Истёкшие</string>
+
+    <string name="users_filter_login_all">Все входы</string>
+    <string name="users_filter_login_pending">Ожидает первого входа</string>
+    <string name="users_filter_login_logged_in">Выполнял вход</string>
+
+    <string name="users_filter_role_all">Все роли</string>
+    <string name="users_filter_role_admin">Администратор</string>
+    <string name="users_filter_role_operator">Оператор</string>
+    <string name="users_filter_role_observer">Наблюдатель</string>
+    <string name="users_filter_role_custom">Индивидуальные права</string>
+
+    <string name="users_filter_term_all">Любой срок</string>
+    <string name="users_filter_term_permanent">Бессрочное</string>
+    <string name="users_filter_term_temporary">Срочное</string>
+
+    <string name="users_filter_account_all">Все аккаунты</string>
+    <string name="users_filter_account_active">Активные</string>
+    <string name="users_filter_account_frozen">Замороженные</string>
+
+    <string name="users_filter_scope_all">Все категории</string>
+    <string name="users_filter_scope_global_admin">Глобальные админы</string>
+    <string name="users_filter_scope_no_companies">Без компаний</string>
+    <string name="users_filter_scope_has_grant">Есть SupportGrant</string>
+
+    <string name="users_sort_email">Email (А-Я)</string>
+    <string name="users_sort_created">Сначала новые</string>
+    <string name="users_sort_last_login">Недавний вход</string>
+
+    <string name="users_badge_frozen">Заморожен</string>
+    <string name="users_badge_pending_login">Ожидает первого входа</string>
+    <string name="users_badge_permanent">Бессрочно</string>
+    <string name="users_badge_until">До %1$s</string>
+    <string name="users_badge_extra_origins">Доп. источники доступа</string>
+    <string name="users_badge_billing_override">Обход биллинга</string>
+    <string name="users_badge_companies_count">Компаний: %1$d</string>
+
+    <string name="users_origin_direct">Прямое членство</string>
+    <string name="users_origin_vendor_global">Глобальные права вендора</string>
+    <string name="users_origin_support_grant">SupportGrant</string>
+    <string name="users_origin_unknown">Неизвестный источник</string>
+
+    <string name="users_field_email">Email</string>
+    <string name="users_field_full_name">ФИО</string>
+    <string name="users_field_position">Должность / комментарий</string>
+    <string name="users_field_expires_at">Дата окончания (ГГГГ-ММ-ДД, включительно)</string>
+    <string name="users_field_permanent">Бессрочное членство</string>
+    <string name="users_field_admin_note">Заметка администратора</string>
+    <string name="users_field_target_email">Целевой Email</string>
+    <string name="users_field_company">Компания</string>
+    <string name="users_field_ticket_ref">Номер тикета</string>
+    <string name="users_field_grant_permanent">Бессрочный SupportGrant</string>
+    <string name="users_field_grant_expires_iso">Действует до (ISO-8601 UTC, напр. 2026-12-31T23:59:00Z)</string>
+    <string name="users_field_billing_override">Разрешить обход биллинга</string>
+    <string name="users_hint_billing_override_requires_companies_manage">Требуется право COMPANIES_MANAGE</string>
+    <string name="users_field_freeze_cause">Причина блокировки</string>
+    <string name="users_field_freeze_reason">Комментарий (обязательно)</string>
+    <string name="users_field_freeze_until">Действует до (опционально ISO-8601)</string>
+    <string name="users_field_freeze_contact">Контакт поддержки (опционально)</string>
+    <string name="users_field_initial_membership">Сразу добавить членство в компании</string>
+    <string name="users_label_timezone">Часовой пояс компании: %1$s</string>
+    <string name="users_label_permissions">Права в компании</string>
+    <string name="users_label_global_permissions">Глобальные разрешения</string>
+    <string name="users_label_support_permissions">Права поддержки</string>
+    <string name="users_label_effective_origins">Источники эффективного доступа</string>
+    <string name="users_label_self_card_notice">Нельзя менять собственные права, срок, а также приостанавливать, передавать или удалять собственное членство.</string>
+    <string name="users_label_last_login">Последний вход: %1$s</string>
+    <string name="users_label_never_logged_in">Ещё не входил</string>
+    <string name="users_label_granted_by">Выдал: %1$s</string>
+
+    <string name="users_confirm_suspend_title">Приостановить членство?</string>
+    <string name="users_confirm_remove_title">Удалить членство?</string>
+    <string name="users_confirm_transfer_title">Передать членство на другой Email</string>
+    <string name="users_confirm_revoke_grant_title">Отозвать SupportGrant?</string>
+    <string name="users_warning_other_origins_preserved">Операция изменяет только прямое членство. Другие активные источники доступа (SupportGrant или права вендора) НЕ будут отозваны.</string>
+
+    <string name="users_empty_company">В компании пока нет сотрудников</string>
+    <string name="users_empty_grants">Нет активных SupportGrant в компании</string>
+    <string name="users_empty_global">Аккаунты не найдены</string>
+    <string name="users_empty_filtered">По заданным фильтрам ничего не найдено</string>
+    <string name="users_empty_history">События управления пользователем отсутствуют</string>
+    <string name="users_select_member_hint">Выберите пользователя для просмотра карточки</string>
+
+    <string name="users_notice_created_new">Создан новый аккаунт и добавлен в компанию</string>
+    <string name="users_notice_attached_existing">Существующий аккаунт добавлен в компанию</string>
+    <string name="users_notice_saved">Изменения сохранены</string>
+    <string name="users_notice_transferred">Членство передано на новый Email</string>
+    <string name="users_notice_suspended">Членство приостановлено</string>
+    <string name="users_notice_resumed">Членство возобновлено</string>
+    <string name="users_notice_removed">Членство удалено</string>
+    <string name="users_notice_frozen">Аккаунт заморожен</string>
+    <string name="users_notice_unfrozen">Аккаунт разморожен</string>
+    <string name="users_notice_grant_saved">SupportGrant сохранён</string>
+    <string name="users_notice_grant_revoked">SupportGrant отозван</string>
+    <string name="users_notice_credentials_resent">Учётные данные отправлены повторно</string>
+
+    <string name="users_error_load">Не удалось загрузить пользователей</string>
+    <string name="users_error_already_in_company">Пользователь уже состоит в этой компании</string>
+    <string name="users_error_account_frozen">Аккаунт глобально заморожен</string>
+    <string name="users_error_state_conflict">Операция нарушает инвариант последнего администратора или состояния</string>
+    <string name="users_error_grant_exists">Для этой пары пользователь и компания уже существует активный SupportGrant</string>
+    <string name="users_error_self_modification">Самоизменение запрещено для этой операции</string>
+    <string name="users_error_privilege_escalation">Нельзя выдать права, которых нет у вас</string>
+    <string name="users_error_permission_denied">Недостаточно прав для выполнения операции</string>
+    <string name="users_error_rate_limited">Слишком много запросов, повторите позже</string>
+    <string name="users_error_validation">Проверьте корректность введённых полей</string>
+    <string name="users_error_generic">Не удалось выполнить операцию</string>
+
+    <string name="perm_events_read">Просмотр событий</string>
+    <string name="perm_events_review">Разбор событий</string>
+    <string name="perm_devices_read">Просмотр устройств</string>
+    <string name="perm_devices_create">Создание устройств</string>
+    <string name="perm_devices_update">Изменение устройств</string>
+    <string name="perm_devices_delete">Удаление устройств</string>
+    <string name="perm_reports_read">Просмотр отчётов</string>
+    <string name="perm_reports_export">Экспорт отчётов</string>
+    <string name="perm_dictionaries_read">Просмотр справочников</string>
+    <string name="perm_dictionaries_manage">Управление справочниками</string>
+    <string name="perm_audit_read">Просмотр аудита</string>
+    <string name="perm_users_read">Просмотр пользователей</string>
+    <string name="perm_users_manage">Управление пользователями</string>
+    <string name="perm_global_companies_monitor">Мониторинг компаний</string>
+    <string name="perm_global_companies_manage">Управление компаниями</string>
+    <string name="perm_global_users_manage">Управление всеми пользователями</string>
+    <string name="perm_support_diagnostics">Диагностика устройств</string>
+    <string name="perm_support_restart">Перезапуск устройств</string>
+    <string name="perm_support_token_rotate">Ротация токена устройства</string>
+
+    <string name="users_filter_permissions_short">Права</string>
+    <string name="users_filter_status_short">Статус</string>
+    <string name="users_filter_more">Фильтры</string>
+    <string name="users_filter_more_count">Фильтры • %1$d</string>
+    <string name="users_filter_first_login_title">Первый вход</string>
+    <string name="users_filter_term_title">Срок действия</string>
+    <string name="users_filter_reset">Сбросить фильтры</string>
+    <string name="users_mode_members">Сотрудники</string>
+    <string name="users_mode_grants">Инженерный доступ</string>
+
+    <string name="users_table_col_name_email">ФИО и Email</string>
+    <string name="users_table_col_position">Должность</string>
+    <string name="users_table_col_permissions">Права</string>
+    <string name="users_table_col_expires_at">Действует до</string>
+    <string name="users_badge_pending_short">Ожидает входа</string>
+    <string name="users_badge_more_count">+%1$d</string>
+
+    <string name="users_label_active_until">Активен до: %1$s</string>
+    <string name="users_label_active_until_tz">Активен до: %1$s (%2$s)</string>
+    <string name="users_label_more_actions">Дополнительные действия</string>
+    <string name="users_action_transfer_email_short">Передать на другой Email</string>
+    <string name="users_label_no_permissions">Права не назначены</string>
+
+    <string name="users_form_add_title">Добавление участника</string>
+    <string name="users_form_edit_title">Редактирование участника</string>
+    <string name="users_label_term_section">Срок действия</string>
+    <string name="users_field_permanent_short">Бессрочно</string>
+    <string name="users_field_expires_display">Действует до</string>
+    <string name="users_field_expires_hint">ДД.ММ.ГГГГ</string>
+    <string name="users_action_pick_date">Выбрать дату</string>
+    <string name="users_date_picker_title">Выберите дату окончания</string>
+    <string name="users_action_apply_date">Выбрать</string>
+    <string name="users_label_role_presets">Пресеты ролей</string>
+    <string name="users_label_custom_preset">Индивидуальные</string>
+    <string name="users_hint_preset_collapsed">Пресет недоступен при текущем наборе ваших прав</string>
+    <string name="users_hint_perm_locked_self">Собственные права и срок защищены от изменения</string>
+    <string name="users_hint_perm_locked_grantable">Часть прав превышает ваши полномочия и заблокирована</string>
+    <string name="users_hint_perm_locked_prereq">Требуемое базовое право недоступно вашей роли</string>
+    <string name="users_hint_perm_locked_dependent">Базовое право требуется заблокированному разрешению</string>
+
+    <string name="users_validation_email_invalid">Введите корректный Email</string>
+    <string name="users_validation_full_name_required">Введите ФИО</string>
+    <string name="users_validation_date_required">Укажите дату окончания или включите «Бессрочно»</string>
+    <string name="users_validation_date_format">Некорректная дата (ДД.ММ.ГГГГ или ГГГГ-ММ-ДД)</string>
+    <string name="users_validation_date_past">Дата окончания не может быть в прошлом</string>
+    <string name="users_validation_transfer_same_email">Новый Email должен отличаться от текущего</string>
+
+    <string name="users_confirm_discard_for_transfer_title">Сбросить несохранённые изменения?</string>
+    <string name="users_confirm_discard_for_transfer_body">Несохранённые правки формы редактирования будут сброшены перед передачей членства на другой Email.</string>
+    <string name="users_action_discard_and_transfer">Сбросить и перейти</string>
+
+    <string name="users_companies_loading">Загрузка списка компаний...</string>
+    <string name="users_companies_empty">Нет доступных компаний</string>
+    <string name="users_companies_error">Не удалось загрузить список компаний</string>
+    <string name="users_companies_degraded_hint">Показаны только ваши компании (нет права COMPANIES_MONITOR)</string>
+    <string name="users_label_timezone_selected_company">Часовой пояс определяется выбранной компанией</string>
+    <string name="users_hint_global_perm_locked">Глобальные права вне вашей роли заблокированы</string>
+    <string name="users_notice_user_not_found">Пользователь не найден</string>
+    <string name="users_error_transfer_suspended">Нельзя передать приостановленное членство</string>
+    <string name="users_table_col_status">Статус</string>
+    <string name="users_badge_status_active">Активен</string>
+    <string name="users_badge_status_suspended">Приостановлен</string>
+    <string name="users_badge_status_expired">Истёк</string>
+    <string name="users_search_label">Поиск</string>
+    <string name="users_mode_label">Режим</string>
+    <string name="users_filter_extra_all">Все</string>
+    <string name="users_filter_extra_selected">Выбрано: %1$d</string>
 </resources>

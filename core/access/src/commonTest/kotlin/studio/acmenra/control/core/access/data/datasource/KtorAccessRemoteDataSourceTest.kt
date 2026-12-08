@@ -12,10 +12,16 @@ import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import org.koin.core.qualifier.named
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+import studio.acmenra.control.core.access.di.createAccessDataModule
+import studio.acmenra.control.core.access.domain.model.GlobalPermission
 import studio.acmenra.control.core.network.model.NetworkError
 import studio.acmenra.control.core.network.model.NetworkResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class KtorAccessRemoteDataSourceTest {
@@ -170,5 +176,57 @@ class KtorAccessRemoteDataSourceTest {
 
             assertTrue(result is NetworkResult.Success)
             assertEquals(304, result.statusCode)
+        }
+
+    @Test
+    fun createAccessDataModuleInjectsMockGlobalUsersManageOnlyWhenEnabled() =
+        runTest {
+            val engine =
+                MockEngine {
+                    respond(
+                        content =
+                            """
+                            {
+                                "user_id": "user_real",
+                                "server_time": "2026-12-08T12:00:00Z",
+                                "global_permissions": [],
+                                "default_company_id": "c1",
+                                "can_browse_all_companies": false,
+                                "member_companies": [
+                                    {"id": "c1", "name": "Company One", "status": "ACTIVE"}
+                                ]
+                            }
+                            """.trimIndent(),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                    )
+                }
+
+            val withMock =
+                koinApplication {
+                    modules(
+                        module { single(named("api")) { createTestClient(engine) } },
+                        createAccessDataModule(grantMockGlobalUsersManage = true),
+                    )
+                }
+            val withoutMock =
+                koinApplication {
+                    modules(
+                        module { single(named("api")) { createTestClient(engine) } },
+                        createAccessDataModule(grantMockGlobalUsersManage = false),
+                    )
+                }
+            try {
+                val mockedRes = withMock.koin.get<AccessRemoteDataSource>().getGlobalContext()
+                assertTrue(mockedRes is NetworkResult.Success)
+                assertTrue(GlobalPermission.GLOBAL_USERS_MANAGE in mockedRes.data.globalPermissions)
+
+                val realRes = withoutMock.koin.get<AccessRemoteDataSource>().getGlobalContext()
+                assertTrue(realRes is NetworkResult.Success)
+                assertFalse(GlobalPermission.GLOBAL_USERS_MANAGE in realRes.data.globalPermissions)
+            } finally {
+                withMock.close()
+                withoutMock.close()
+            }
         }
 }

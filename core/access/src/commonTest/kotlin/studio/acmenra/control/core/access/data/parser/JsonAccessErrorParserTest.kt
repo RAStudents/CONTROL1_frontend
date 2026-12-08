@@ -76,4 +76,31 @@ class JsonAccessErrorParserTest {
         val result = parser.parse(error)
         assertTrue(result is AccessDomainError.Unknown)
     }
+
+    @Test
+    fun parsesAccountFrozenWithSecurityCompromiseAndOtherReasons() {
+        val compromiseError =
+            NetworkError.Http(
+                statusCode = 403,
+                errorBody =
+                    """{"error":"ACCOUNT_FROZEN","restriction":{"type":"SECURITY_COMPROMISE","reason":"Leaked key"}}""",
+            )
+        val otherError =
+            NetworkError.Http(
+                statusCode = 403,
+                errorBody =
+                    """{"error":"ACCOUNT_FROZEN","restriction":{"type":"OTHER","reason":"Manual review"}}""",
+            )
+
+        val compromiseResult = parser.parse(compromiseError)
+        val otherResult = parser.parse(otherError)
+
+        assertTrue(compromiseResult is AccessDomainError.AccountFrozen)
+        assertEquals(RestrictionType.SECURITY_COMPROMISE, compromiseResult.restriction?.type)
+        assertEquals("Leaked key", compromiseResult.restriction?.reason)
+
+        assertTrue(otherResult is AccessDomainError.AccountFrozen)
+        assertEquals(RestrictionType.OTHER, otherResult.restriction?.type)
+        assertEquals("Manual review", otherResult.restriction?.reason)
+    }
 }

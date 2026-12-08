@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import studio.acmenra.control.core.access.domain.model.AccessDomainError
 import studio.acmenra.control.core.access.domain.model.GlobalAccessState
+import studio.acmenra.control.core.access.domain.model.GlobalPermission
 import studio.acmenra.control.core.access.domain.model.GlobalUserContext
 import studio.acmenra.control.core.access.domain.parser.AccessErrorParser
 import studio.acmenra.control.core.access.domain.repository.AccessRepository
@@ -171,9 +172,12 @@ class AccessManager(
         when (result) {
             is NetworkResult.Success -> {
                 val context = result.data
+                val canAccessWithoutCompany =
+                    context.canBrowseAllCompanies ||
+                        GlobalPermission.GLOBAL_USERS_MANAGE in context.globalPermissions
                 val newState =
                     when {
-                        context.memberCompanies.isEmpty() && !context.canBrowseAllCompanies -> {
+                        context.memberCompanies.isEmpty() && !canAccessWithoutCompany -> {
                             GlobalAccessState.Restricted.NoCompaniesAvailable
                         }
 

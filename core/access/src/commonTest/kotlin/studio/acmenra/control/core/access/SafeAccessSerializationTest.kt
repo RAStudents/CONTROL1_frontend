@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import studio.acmenra.control.core.access.data.mapper.AccessMapper
+import studio.acmenra.control.core.access.data.model.CompanyAccessResponseDto
+import studio.acmenra.control.core.access.data.model.SupportGrantDto
 import studio.acmenra.control.core.access.data.serializer.PermissionSourcesSerializer
 import studio.acmenra.control.core.access.data.serializer.SafeAccessOriginSetSerializer
 import studio.acmenra.control.core.access.data.serializer.SafeAccessStatusSerializer
@@ -309,5 +312,93 @@ class SafeAccessSerializationTest {
     fun emptyCompositeRequirementsAreRejected() {
         assertFailsWith<IllegalArgumentException> { RoutePermissionRequirement.AllOf() }
         assertFailsWith<IllegalArgumentException> { RoutePermissionRequirement.AnyOf() }
+    }
+
+    @Test
+    fun permanentSupportGrantDistinguishesExplicitNullFromMissingRemainingTtl() {
+        val mapper = AccessMapper()
+        val permanentJson =
+            """
+            {
+              "grant_id": "g_perm",
+              "status": "ACTIVE",
+              "mode": "ENGINEERING_SUPPORT",
+              "expires_at": null,
+              "remaining_ttl_sec": null
+            }
+            """.trimIndent()
+        val omittedTtlJson =
+            """
+            {
+              "grant_id": "g_omitted",
+              "status": "ACTIVE",
+              "mode": "ENGINEERING_SUPPORT",
+              "expires_at": null
+            }
+            """.trimIndent()
+        val mismatchedExpiresJson =
+            """
+            {
+              "grant_id": "g_dated",
+              "status": "ACTIVE",
+              "mode": "ENGINEERING_SUPPORT",
+              "expires_at": "2026-12-31T00:00:00Z",
+              "remaining_ttl_sec": null
+            }
+            """.trimIndent()
+
+        val permDto = json.decodeFromString<SupportGrantDto>(permanentJson)
+        val omittedDto = json.decodeFromString<SupportGrantDto>(omittedTtlJson)
+        val datedDto = json.decodeFromString<SupportGrantDto>(mismatchedExpiresJson)
+
+        assertNull(permDto.remainingTtlSec)
+        assertEquals(0L, omittedDto.remainingTtlSec)
+        assertNull(datedDto.remainingTtlSec)
+
+        val responsePerm =
+            CompanyAccessResponseDto(
+                companyId = "c1",
+                companyName = "C1",
+                serverTime = "2026-12-04T00:00:00Z",
+                revision = "1",
+                companyStatus = CompanyStatus.ACTIVE,
+                accessStatus = AccessStatus.ACTIVE_SUPPORT_OVERRIDE,
+                activeOrigins = setOf(AccessOrigin.SUPPORT_GRANT),
+                supportGrant = permDto,
+            )
+        val responseOmitted = responsePerm.copy(supportGrant = omittedDto)
+        val responseDated = responsePerm.copy(supportGrant = datedDto)
+
+        val permInfo = mapper.mapCompanyAccess(responsePerm).supportGrant!!
+        val omittedInfo = mapper.mapCompanyAccess(responseOmitted).supportGrant!!
+        val datedInfo = mapper.mapCompanyAccess(responseDated).supportGrant!!
+
+        assertTrue(permInfo.isPermanent)
+        assertFalse(permInfo.isExpiredNow())
+        assertNull(permInfo.remainingDurationOrNullNow())
+
+        assertFalse(omittedInfo.isPermanent)
+        assertTrue(omittedInfo.isExpiredNow())
+        assertEquals(Duration.ZERO, omittedInfo.remainingDurationOrNullNow())
+
+        assertFalse(datedInfo.isPermanent)
+        assertTrue(datedInfo.isExpiredNow())
+        assertEquals(Duration.ZERO, datedInfo.remainingDurationOrNullNow())
+    }
+
+    @Test
+    fun restrictionTypeSupportsSecurityCompromiseAndOtherWithUnknownFallback() {
+        @Serializable
+        data class Payload(
+            @Serializable(with = SafeRestrictionTypeSerializer::class)
+            val restrictionType: RestrictionType = RestrictionType.UNKNOWN,
+        )
+        val compromise = json.decodeFromString<Payload>("""{"restrictionType":"SECURITY_COMPROMISE"}""")
+        val other = json.decodeFromString<Payload>("""{"restrictionType":"OTHER"}""")
+        val unknown = json.decodeFromString<Payload>("""{"restrictionType":"FUTURE_TYPE"}""")
+
+        assertEquals(RestrictionType.SECURITY_COMPROMISE, compromise.restrictionType)
+        assertEquals(RestrictionType.OTHER, other.restrictionType)
+        assertEquals(RestrictionType.UNKNOWN, unknown.restrictionType)
     }
 }

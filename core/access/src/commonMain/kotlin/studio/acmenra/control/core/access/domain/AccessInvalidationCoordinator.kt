@@ -43,6 +43,9 @@ class AccessInvalidationCoordinator(
         errorCode: String?,
         companyId: String?,
     ) {
+        if (errorCode in NON_INVALIDATING_403_CODES) {
+            return
+        }
         val targetKey = targetKey(errorCode, companyId)
         val ownerToken = Any()
         val acquired =
@@ -105,8 +108,12 @@ class AccessInvalidationCoordinator(
         if (sessionManager.sessionState.value !is SessionState.Authenticated) {
             return
         }
-        when (errorCode) {
-            "ACCOUNT_FROZEN" -> {
+        when {
+            errorCode == "ACCOUNT_FROZEN" -> {
+                accessManager.refreshGlobalContext(force = true)
+            }
+
+            companyId == null && errorCode in GLOBAL_PERMISSION_403_CODES -> {
                 accessManager.refreshGlobalContext(force = true)
             }
 
@@ -120,7 +127,9 @@ class AccessInvalidationCoordinator(
         errorCode: String?,
         companyId: String?,
     ): String {
-        if (errorCode == "ACCOUNT_FROZEN") return "global"
+        if (errorCode == "ACCOUNT_FROZEN" || (companyId == null && errorCode in GLOBAL_PERMISSION_403_CODES)) {
+            return "global"
+        }
         val activeCompanyId =
             when (val s = tenantCoordinator.tenantState.value) {
                 is TenantContextState.Authorized -> s.context.companyId
@@ -131,5 +140,12 @@ class AccessInvalidationCoordinator(
             }
         val resolvedCompany = companyId ?: activeCompanyId ?: "current"
         return "company:$resolvedCompany"
+    }
+
+    companion object {
+        private val NON_INVALIDATING_403_CODES =
+            setOf("SELF_MODIFICATION_FORBIDDEN", "PRIVILEGE_ESCALATION")
+        private val GLOBAL_PERMISSION_403_CODES =
+            setOf("PERMISSION_DENIED", "ACCESS_DENIED")
     }
 }

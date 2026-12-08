@@ -1054,4 +1054,31 @@ class AccessInvalidationTest {
                 localJob.cancel()
             }
         }
+
+    @Test
+    fun businessForbiddenCodesDoNotTriggerTenantOrGlobalInvalidation() =
+        runTest {
+            tenantCoordinator.selectTenant("c1")
+            val initialCompanyRefreshes = repository.companyRefreshCount
+            val initialGlobalRefreshes = repository.globalRefreshCount
+
+            coordinator.onAccessInvalidatedAsync("SELF_MODIFICATION_FORBIDDEN", "c1").join()
+            coordinator.onAccessInvalidatedAsync("PRIVILEGE_ESCALATION", "c1").join()
+
+            assertEquals(initialCompanyRefreshes, repository.companyRefreshCount)
+            assertEquals(initialGlobalRefreshes, repository.globalRefreshCount)
+        }
+
+    @Test
+    fun vendorPermissionDeniedWithoutCompanyIdRefreshesGlobalContextOnly() =
+        runTest {
+            tenantCoordinator.selectTenant("c1")
+            val initialCompanyRefreshes = repository.companyRefreshCount
+            val initialGlobalRefreshes = repository.globalRefreshCount
+
+            coordinator.onAccessInvalidatedAsync("PERMISSION_DENIED", null).join()
+
+            assertEquals(initialCompanyRefreshes, repository.companyRefreshCount)
+            assertEquals(initialGlobalRefreshes + 1, repository.globalRefreshCount)
+        }
 }

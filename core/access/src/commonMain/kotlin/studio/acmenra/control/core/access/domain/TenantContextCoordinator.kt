@@ -798,9 +798,11 @@ class TenantContextCoordinator(
         sessionRevision: Long = -1L,
     ) {
         val grant = context.supportGrant
+        val isPermanentGrant = grant?.isPermanent == true
         val remaining = grant?.remainingDurationNow() ?: Duration.ZERO
         val isGrantExpired =
             grant != null &&
+                !isPermanentGrant &&
                 (grant.status != SupportGrantStatus.ACTIVE || remaining <= Duration.ZERO)
 
         when {
@@ -808,6 +810,19 @@ class TenantContextCoordinator(
                 expirationJob?.cancel()
                 expirationJob = null
                 applySupportGrantExpiredLocked(context, sessionRevision)
+            }
+
+            isPermanentGrant -> {
+                expirationJob?.cancel()
+                expirationJob = null
+                setTenantStateLocked(
+                    TenantContextState.Authorized(
+                        context = context,
+                        sessionRevision = sessionRevision,
+                        isRefreshing = false,
+                    ),
+                    sessionRevision,
+                )
             }
 
             grant != null && grant.status == SupportGrantStatus.ACTIVE -> {

@@ -7,12 +7,14 @@ import studio.acmenra.control.core.access.data.datasource.AccessRemoteDataSource
 import studio.acmenra.control.core.access.data.datasource.InMemoryAccessLocalDataSource
 import studio.acmenra.control.core.access.data.datasource.KtorAccessRemoteDataSource
 import studio.acmenra.control.core.access.data.mapper.AccessMapper
+import studio.acmenra.control.core.access.data.model.GlobalContextResponseDto
 import studio.acmenra.control.core.access.data.parser.JsonAccessErrorParser
 import studio.acmenra.control.core.access.data.repository.AccessRepositoryImpl
 import studio.acmenra.control.core.access.domain.AccessInvalidationCoordinator
 import studio.acmenra.control.core.access.domain.AccessManager
 import studio.acmenra.control.core.access.domain.TenantContextCoordinator
 import studio.acmenra.control.core.access.domain.concurrent.TenantSingleFlight
+import studio.acmenra.control.core.access.domain.model.GlobalPermission
 import studio.acmenra.control.core.access.domain.parser.AccessErrorParser
 import studio.acmenra.control.core.access.domain.repository.AccessRepository
 import studio.acmenra.control.core.access.domain.usecase.CheckPermissionUseCase
@@ -30,16 +32,21 @@ import studio.acmenra.control.core.access.domain.usecase.impl.RefreshGlobalAcces
 import studio.acmenra.control.core.access.domain.usecase.impl.RefreshTenantUseCaseImpl
 import studio.acmenra.control.core.access.domain.usecase.impl.SelectTenantUseCaseImpl
 import studio.acmenra.control.core.network.auth.AccessInvalidationDispatcher
+import studio.acmenra.control.core.network.model.NetworkResult
+import studio.acmenra.control.core.network.model.map
 
-val accessDataModule =
+fun createAccessDataModule(grantMockGlobalUsersManage: Boolean = false) =
     module {
         single { AccessMapper() }
         single<AccessErrorParser> { JsonAccessErrorParser(mapper = get()) }
         single<AccessLocalDataSource> { InMemoryAccessLocalDataSource() }
         single<AccessRemoteDataSource> {
-            KtorAccessRemoteDataSource(
-                httpClient = get(named("api")),
-            )
+            val remote = KtorAccessRemoteDataSource(httpClient = get(named("api")))
+            if (grantMockGlobalUsersManage) {
+                MockGlobalUsersManageAccessDecorator(delegate = remote)
+            } else {
+                remote
+            }
         }
         single<AccessRepository> {
             AccessRepositoryImpl(
@@ -49,6 +56,19 @@ val accessDataModule =
             )
         }
     }
+
+val accessDataModule = createAccessDataModule()
+
+private class MockGlobalUsersManageAccessDecorator(
+    private val delegate: AccessRemoteDataSource,
+) : AccessRemoteDataSource by delegate {
+    override suspend fun getGlobalContext(): NetworkResult<GlobalContextResponseDto> =
+        delegate.getGlobalContext().map { dto ->
+            dto.copy(
+                globalPermissions = dto.globalPermissions + GlobalPermission.GLOBAL_USERS_MANAGE,
+            )
+        }
+}
 
 val accessDomainModule =
     module {
@@ -115,7 +135,12 @@ val accessDomainModule =
         }
     }
 
-val accessModule =
+fun createAccessModule(grantMockGlobalUsersManage: Boolean = false) =
     module {
-        includes(accessDataModule, accessDomainModule)
+        includes(
+            createAccessDataModule(grantMockGlobalUsersManage = grantMockGlobalUsersManage),
+            accessDomainModule,
+        )
     }
+
+val accessModule = createAccessModule()

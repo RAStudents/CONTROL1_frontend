@@ -13,6 +13,7 @@ import studio.acmenra.control.core.access.domain.model.CompanyAccessDomain
 import studio.acmenra.control.core.access.domain.model.CompanyBrief
 import studio.acmenra.control.core.access.domain.model.CompanyStatus
 import studio.acmenra.control.core.access.domain.model.GlobalAccessState
+import studio.acmenra.control.core.access.domain.model.GlobalPermission
 import studio.acmenra.control.core.access.domain.model.GlobalUserContext
 import studio.acmenra.control.core.access.domain.model.RestrictionType
 import studio.acmenra.control.core.access.domain.repository.AccessRepository
@@ -128,6 +129,28 @@ class AccessManagerTest {
         }
 
     @Test
+    fun globalUsersManageWithoutCompaniesRemainsReady() =
+        runTest {
+            sessionManager.saveSession(TokenPair("acc", "ref"))
+            repository.globalResult =
+                NetworkResult.Success(
+                    GlobalUserContext(
+                        userId = "global_users_admin",
+                        serverTime = Instant.fromEpochMilliseconds(0),
+                        globalPermissions = setOf(GlobalPermission.GLOBAL_USERS_MANAGE),
+                        defaultCompanyId = null,
+                        canBrowseAllCompanies = false,
+                        memberCompanies = emptyList(),
+                    ),
+                )
+
+            accessManager.refreshGlobalContext(force = true)
+            val state = accessManager.globalState.value
+            assertTrue(state is GlobalAccessState.Ready)
+            assertEquals("global_users_admin", state.context.userId)
+        }
+
+    @Test
     fun accountFrozenRestrictionDetected() =
         runTest {
             sessionManager.saveSession(TokenPair("acc", "ref"))
@@ -164,6 +187,43 @@ class AccessManagerTest {
             assertNotNull(restriction)
             assertEquals(RestrictionType.TERMS_VIOLATION, restriction.type)
             assertEquals("Violated ToS", restriction.reason)
+        }
+
+    @Test
+    fun accountFrozenParsesSecurityCompromiseAndOtherReasons() =
+        runTest {
+            sessionManager.saveSession(TokenPair("acc", "ref"))
+            repository.globalResult =
+                NetworkResult.Failure(
+                    NetworkError.Http(
+                        statusCode = 403,
+                        errorBody =
+                            """{"error":"ACCOUNT_FROZEN",""" +
+                                """"restriction":{"type":"SECURITY_COMPROMISE","reason":"Compromised"}}""",
+                    ),
+                )
+
+            accessManager.refreshGlobalContext(force = true)
+            val compromiseState = accessManager.globalState.value
+            assertTrue(compromiseState is GlobalAccessState.Restricted.AccountFrozen)
+            assertEquals(RestrictionType.SECURITY_COMPROMISE, compromiseState.restriction?.type)
+            assertEquals("Compromised", compromiseState.restriction?.reason)
+
+            repository.globalResult =
+                NetworkResult.Failure(
+                    NetworkError.Http(
+                        statusCode = 403,
+                        errorBody =
+                            """{"error":"ACCOUNT_FROZEN",""" +
+                                """"restriction":{"type":"OTHER","reason":"Audit hold"}}""",
+                    ),
+                )
+
+            accessManager.refreshGlobalContext(force = true)
+            val otherState = accessManager.globalState.value
+            assertTrue(otherState is GlobalAccessState.Restricted.AccountFrozen)
+            assertEquals(RestrictionType.OTHER, otherState.restriction?.type)
+            assertEquals("Audit hold", otherState.restriction?.reason)
         }
 
     @Test

@@ -29,6 +29,9 @@ val AccessInvalidationAttributeKey =
 val SkipAccessInvalidationAttributeKey =
     AttributeKey<Boolean>("SkipAccessInvalidation")
 
+val SkipAccessInvalidationCodesAttributeKey =
+    AttributeKey<Set<String>>("SkipAccessInvalidationCodes")
+
 private val ACCESS_QUERY_ENDPOINT_REGEX =
     Regex("(?:^|/)(?:api/v\\d+/)?(?:auth/context|companies/[^/]+/access)$")
 
@@ -143,12 +146,18 @@ suspend inline fun <reified T> HttpClient.safeRequest(
                     val listener = attributes.getOrNull(AccessInvalidationAttributeKey)
                     if (listener != null) {
                         val (errorCode, companyId) = parseErrorDetails(errorBody, response.request)
-                        try {
-                            listener.onAccessInvalidated(errorCode, companyId)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Throwable) {
-                            // Secondary access invalidation failure must not corrupt primary HTTP response
+                        val skipCodes =
+                            response.request.attributes
+                                .getOrNull(SkipAccessInvalidationCodesAttributeKey)
+                                .orEmpty()
+                        if (errorCode !in skipCodes) {
+                            try {
+                                listener.onAccessInvalidated(errorCode, companyId)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Throwable) {
+                                // Secondary access invalidation failure must not corrupt primary HTTP response
+                            }
                         }
                     }
                 }

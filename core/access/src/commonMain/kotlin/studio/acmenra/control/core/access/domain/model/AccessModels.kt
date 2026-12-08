@@ -12,7 +12,15 @@ enum class AccessStatus { ACTIVE, ACTIVE_SUPPORT_OVERRIDE, RESTRICTED, UNKNOWN }
 
 enum class AccessOrigin { DIRECT_MEMBERSHIP, VENDOR_GLOBAL, SUPPORT_GRANT, UNKNOWN }
 
-enum class RestrictionType { BILLING_DEBT, MAINTENANCE, ADMIN_BLOCKED, TERMS_VIOLATION, UNKNOWN }
+enum class RestrictionType {
+    BILLING_DEBT,
+    MAINTENANCE,
+    ADMIN_BLOCKED,
+    TERMS_VIOLATION,
+    SECURITY_COMPROMISE,
+    OTHER,
+    UNKNOWN,
+}
 
 enum class SupportMode { READ_ONLY_SUPPORT, ENGINEERING_SUPPORT, UNKNOWN }
 
@@ -59,22 +67,33 @@ data class SupportGrantInfo(
     val grantedByUserId: String?,
     val grantedAt: Instant?,
     val expiresAt: Instant?,
-    val remainingTtlSec: Long,
+    val remainingTtlSec: Long?,
     val revokedAt: Instant?,
     val fetchedAtMark: TimeMark = TimeSource.Monotonic.markNow(),
     val runtimeState: SupportGrantRuntimeState = SupportGrantRuntimeState.Active,
 ) {
+    val isPermanent: Boolean
+        get() =
+            status == SupportGrantStatus.ACTIVE &&
+                runtimeState == SupportGrantRuntimeState.Active &&
+                expiresAt == null &&
+                remainingTtlSec == null
+
+    fun remainingDurationOrNullNow(): Duration? = if (isPermanent) null else remainingDurationNow()
+
     fun remainingDurationNow(): Duration {
+        if (isPermanent) return Duration.INFINITE
+        val ttl = remainingTtlSec ?: return Duration.ZERO
         if (runtimeState == SupportGrantRuntimeState.ExpiredLocally ||
             status != SupportGrantStatus.ACTIVE ||
-            remainingTtlSec <= 0L
+            ttl <= 0L
         ) {
             return Duration.ZERO
         }
-        return (remainingTtlSec.seconds - fetchedAtMark.elapsedNow()).coerceAtLeast(Duration.ZERO)
+        return (ttl.seconds - fetchedAtMark.elapsedNow()).coerceAtLeast(Duration.ZERO)
     }
 
-    fun isExpiredNow(): Boolean = remainingDurationNow() == Duration.ZERO
+    fun isExpiredNow(): Boolean = !isPermanent && remainingDurationNow() == Duration.ZERO
 }
 
 data class CompanyAccessDomain(

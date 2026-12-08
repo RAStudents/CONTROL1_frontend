@@ -28,7 +28,7 @@ data class SupportGrantDto(
     @SerialName("expires_at")
     val expiresAt: String? = null,
     @SerialName("remaining_ttl_sec")
-    val remainingTtlSec: Long = 0L,
+    val remainingTtlSec: Long? = 0L,
     @SerialName("revoked_at")
     val revokedAt: String? = null,
 )

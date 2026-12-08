@@ -1734,4 +1734,70 @@ class TenantContextCoordinatorTest {
             assertTrue(state is TenantContextState.Authorized)
             assertEquals("c1", state.context.companyId)
         }
+
+    @Test
+    fun permanentSupportGrantDoesNotStartTimerOrExpireLocally() =
+        runTest {
+            val localDispatcher = kotlinx.coroutines.test.StandardTestDispatcher(testScheduler)
+            val localScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + localDispatcher)
+            var callCount = 0
+            repository.handler = { _ ->
+                callCount++
+                NetworkResult.Success(
+                    CompanyAccessDomain(
+                        companyId = "c1",
+                        companyName = "Company 1",
+                        serverTime = Instant.fromEpochMilliseconds(0),
+                        revision = "rev_perm",
+                        companyStatus = CompanyStatus.ACTIVE,
+                        accessStatus = AccessStatus.ACTIVE_SUPPORT_OVERRIDE,
+                        activeOrigins = setOf(AccessOrigin.SUPPORT_GRANT),
+                        restriction = null,
+                        tenantPermissions = setOf(TenantPermission.EVENTS_READ),
+                        supportPermissions = setOf(SupportPermission.DEVICE_DIAGNOSTICS),
+                        permissionSources =
+                            mapOf(
+                                PermissionKey.Tenant(TenantPermission.EVENTS_READ) to setOf(AccessOrigin.SUPPORT_GRANT),
+                            ),
+                        supportGrant =
+                            SupportGrantInfo(
+                                grantId = "grant_perm",
+                                status = SupportGrantStatus.ACTIVE,
+                                mode = SupportMode.ENGINEERING_SUPPORT,
+                                ticketReference = "SUP-999",
+                                allowBillingOverride = false,
+                                grantedByUserId = "vendor",
+                                grantedAt = Instant.fromEpochMilliseconds(0),
+                                expiresAt = null,
+                                remainingTtlSec = null,
+                                revokedAt = null,
+                            ),
+                    ),
+                )
+            }
+
+            val localCoordinator =
+                TenantContextCoordinator(
+                    accessRepository = repository,
+                    accessManager = accessManager,
+                    sessionManager = sessionManager,
+                    errorParser = errorParser,
+                    scope = localScope,
+                )
+
+            localCoordinator.selectTenant("c1")
+            testScheduler.advanceUntilIdle()
+            val initialState = localCoordinator.tenantState.value
+            assertTrue(initialState is TenantContextState.Authorized)
+            assertFalse(initialState.context.isSupportGrantLocallyExpired)
+            assertEquals(1, callCount)
+
+            testScheduler.advanceTimeBy(86_400_000L)
+            testScheduler.runCurrent()
+
+            val afterDayState = localCoordinator.tenantState.value
+            assertTrue(afterDayState is TenantContextState.Authorized)
+            assertFalse(afterDayState.context.isSupportGrantLocallyExpired)
+            assertEquals(1, callCount)
+        }
 }

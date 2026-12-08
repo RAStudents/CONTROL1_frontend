@@ -1,8 +1,13 @@
 package studio.acmenra.control.feature.users.presentation.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,7 +32,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -34,6 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -47,14 +57,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -68,6 +83,8 @@ import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.ic_calendar
 import studio.acmenra.control.core.ui.generated.resources.ic_check_circle
 import studio.acmenra.control.core.ui.generated.resources.ic_close
+import studio.acmenra.control.core.ui.generated.resources.ic_expand_more
+import studio.acmenra.control.core.ui.generated.resources.ic_search
 import studio.acmenra.control.core.ui.generated.resources.perm_audit_read
 import studio.acmenra.control.core.ui.generated.resources.perm_devices_create
 import studio.acmenra.control.core.ui.generated.resources.perm_devices_delete
@@ -138,6 +155,7 @@ import studio.acmenra.control.core.ui.generated.resources.users_origin_direct
 import studio.acmenra.control.core.ui.generated.resources.users_origin_support_grant
 import studio.acmenra.control.core.ui.generated.resources.users_origin_unknown
 import studio.acmenra.control.core.ui.generated.resources.users_origin_vendor_global
+import studio.acmenra.control.core.ui.generated.resources.users_search_label
 import studio.acmenra.control.core.ui.theme.AmberCorners
 import studio.acmenra.control.core.ui.theme.AmberDimens
 import studio.acmenra.control.feature.users.domain.model.DerivedMembershipState
@@ -519,6 +537,364 @@ internal fun PermissionTagChip(
         )
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun AccountStatusBadges(
+    isFrozen: Boolean,
+    isPendingFirstLogin: Boolean,
+    modifier: Modifier = Modifier,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, horizontalAlignment),
+        verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+    ) {
+        when {
+            isFrozen -> {
+                val frozenColors = rememberStatusColors(isError = true)
+                StatusDotPillBadge(
+                    text = stringResource(Res.string.users_badge_frozen),
+                    dotColor = frozenColors.dot,
+                    containerColor = frozenColors.container,
+                    contentColor = frozenColors.content,
+                )
+            }
+
+            isPendingFirstLogin -> {
+                val pendingColors = rememberStatusColors(isWarning = true)
+                StatusDotPillBadge(
+                    text = stringResource(Res.string.users_badge_pending_short),
+                    dotColor = pendingColors.dot,
+                    containerColor = pendingColors.container,
+                    contentColor = pendingColors.content,
+                )
+            }
+
+            else -> {
+                val activeColors = rememberStatusColors(isSuccess = true)
+                StatusDotPillBadge(
+                    text = stringResource(DerivedMembershipState.ACTIVE.labelRes()),
+                    dotColor = activeColors.dot,
+                    containerColor = activeColors.container,
+                    contentColor = activeColors.content,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun UsersSearchFilterField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val leadingTint by animateColorAsState(
+        targetValue =
+            if (isFocused || value.isNotEmpty()) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        animationSpec = tween(durationMillis = 180),
+        label = "users-search-leading-tint",
+    )
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        interactionSource = interactionSource,
+        textStyle = MaterialTheme.typography.bodyMedium,
+        label = {
+            Text(
+                text = stringResource(Res.string.users_search_label),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        placeholder = {
+            Text(
+                text = placeholder,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingIcon = {
+            Icon(
+                painter = painterResource(Res.drawable.ic_search),
+                contentDescription = null,
+                tint = leadingTint,
+                modifier = Modifier.size(AmberDimens.ListIcon),
+            )
+        },
+        trailingIcon = {
+            Box(
+                modifier = Modifier.size(AmberDimens.EventsFieldActionSlot),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (value.isNotEmpty()) {
+                    IconButton(
+                        onClick = { onValueChange("") },
+                        modifier = Modifier.size(AmberDimens.EventsFieldActionSlot),
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_close),
+                            contentDescription = null,
+                            modifier = Modifier.size(AmberDimens.ListIcon),
+                        )
+                    }
+                }
+            }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(AmberCorners.Medium),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                cursorColor = MaterialTheme.colorScheme.primary,
+            ),
+        modifier = modifier.height(AmberDimens.EventsFilterFieldHeight),
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun <T> EventsStyleFilterDropdown(
+    label: String,
+    valueText: String,
+    isActive: Boolean,
+    options: List<T>,
+    selected: T,
+    optionLabel: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 180),
+        label = "users-dropdown-arrow-rotation",
+    )
+    val arrowTint by animateColorAsState(
+        targetValue =
+            if (expanded || isActive) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        animationSpec = tween(durationMillis = 180),
+        label = "users-dropdown-arrow-tint",
+    )
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = modifier,
+    ) {
+        OutlinedTextField(
+            value = valueText,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium,
+            label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            trailingIcon = {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_expand_more),
+                    contentDescription = null,
+                    tint = arrowTint,
+                    modifier = Modifier.size(AmberDimens.ListIcon).rotate(arrowRotation),
+                )
+            },
+            shape = RoundedCornerShape(AmberCorners.Medium),
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor =
+                        if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    focusedLabelColor = MaterialTheme.colorScheme.primary,
+                    unfocusedLabelColor =
+                        if (isActive) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    cursorColor = MaterialTheme.colorScheme.primary,
+                ),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(AmberDimens.EventsFilterFieldHeight)
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { option ->
+                val isSelected = option == selected
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = optionLabel(option),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    leadingIcon =
+                        if (isSelected) {
+                            {
+                                Icon(
+                                    painter = painterResource(Res.drawable.ic_check_circle),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    onClick = {
+                        expanded = false
+                        onSelect(option)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun UsersTableHeaderShell(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(AmberCorners.ExtraLarge),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AmberDimens.CardPadding, vertical = AmberDimens.UsersCardPadding),
+            horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun UsersTableRowShell(
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val bgColor =
+        if (isSelected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        }
+    val border =
+        if (isSelected) {
+            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            null
+        }
+
+    Surface(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = AmberDimens.UsersTableRowMinHeight)
+                .clip(RoundedCornerShape(AmberCorners.Large))
+                .clickable(onClick = onClick),
+        shape = RoundedCornerShape(AmberCorners.Large),
+        color = bgColor,
+        border = border,
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AmberDimens.CardPadding, vertical = AmberDimens.UsersCardPadding),
+            horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
+}
+
+@Composable
+internal fun <T> DetailSegmentedPillBar(
+    items: List<Pair<T, StringResource>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(AmberDimens.UsersGapTiny),
+            horizontalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+        ) {
+            items.forEach { (tab, labelRes) ->
+                val isSelected = tab == selected
+                Surface(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50))
+                            .clickable { onSelect(tab) },
+                    shape = RoundedCornerShape(50),
+                    color =
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelLarge,
+                        color =
+                            if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier =
+                            Modifier.padding(
+                                vertical = AmberDimens.GapSmall,
+                                horizontal = AmberDimens.UsersGapTiny,
+                            ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+internal fun formatShortInstantDate(instant: kotlin.time.Instant): String =
+    MembershipDateCodec.formatDisplay(instant.toLocalDateTime(TimeZone.UTC).date)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -1226,7 +1602,7 @@ internal fun UserHistoryEventCard(
             modifier
                 .fillMaxWidth()
                 .background(
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                     shape = RoundedCornerShape(AmberCorners.Medium),
                 ).padding(AmberDimens.UsersCardPadding),
         verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),

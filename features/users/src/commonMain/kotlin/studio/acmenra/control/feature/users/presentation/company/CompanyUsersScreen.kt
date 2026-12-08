@@ -3,11 +3,8 @@ package studio.acmenra.control.feature.users.presentation.company
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -74,14 +70,12 @@ import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.ic_add
 import studio.acmenra.control.core.ui.generated.resources.ic_arrow_back
 import studio.acmenra.control.core.ui.generated.resources.ic_check_circle
-import studio.acmenra.control.core.ui.generated.resources.ic_close
 import studio.acmenra.control.core.ui.generated.resources.ic_delete
 import studio.acmenra.control.core.ui.generated.resources.ic_expand_more
 import studio.acmenra.control.core.ui.generated.resources.ic_mail
 import studio.acmenra.control.core.ui.generated.resources.ic_more_vert
 import studio.acmenra.control.core.ui.generated.resources.ic_pause
 import studio.acmenra.control.core.ui.generated.resources.ic_play
-import studio.acmenra.control.core.ui.generated.resources.ic_search
 import studio.acmenra.control.core.ui.generated.resources.users_action_add_member
 import studio.acmenra.control.core.ui.generated.resources.users_action_back
 import studio.acmenra.control.core.ui.generated.resources.users_action_cancel
@@ -151,7 +145,6 @@ import studio.acmenra.control.core.ui.generated.resources.users_mode_label
 import studio.acmenra.control.core.ui.generated.resources.users_mode_members
 import studio.acmenra.control.core.ui.generated.resources.users_search_company_placeholder
 import studio.acmenra.control.core.ui.generated.resources.users_search_grants_placeholder
-import studio.acmenra.control.core.ui.generated.resources.users_search_label
 import studio.acmenra.control.core.ui.generated.resources.users_select_member_hint
 import studio.acmenra.control.core.ui.generated.resources.users_tab_history
 import studio.acmenra.control.core.ui.generated.resources.users_tab_profile
@@ -177,12 +170,17 @@ import studio.acmenra.control.feature.users.domain.model.MembershipTermFilter
 import studio.acmenra.control.feature.users.domain.model.TenantPermissionCatalog
 import studio.acmenra.control.feature.users.domain.model.TenantRolePreset
 import studio.acmenra.control.feature.users.presentation.components.AdaptiveMembershipDialogContainer
+import studio.acmenra.control.feature.users.presentation.components.DetailSegmentedPillBar
+import studio.acmenra.control.feature.users.presentation.components.EventsStyleFilterDropdown
 import studio.acmenra.control.feature.users.presentation.components.MemberStatusBadges
 import studio.acmenra.control.feature.users.presentation.components.MembershipFormFields
 import studio.acmenra.control.feature.users.presentation.components.PermissionTagChip
 import studio.acmenra.control.feature.users.presentation.components.StatusPillBadge
 import studio.acmenra.control.feature.users.presentation.components.TenantPermissionMatrixEditor
 import studio.acmenra.control.feature.users.presentation.components.UserHistoryEventCard
+import studio.acmenra.control.feature.users.presentation.components.UsersSearchFilterField
+import studio.acmenra.control.feature.users.presentation.components.UsersTableHeaderShell
+import studio.acmenra.control.feature.users.presentation.components.UsersTableRowShell
 import studio.acmenra.control.feature.users.presentation.components.labelRes
 
 @Composable
@@ -526,7 +524,7 @@ private fun CompanyUsersFilterBar(
                     horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SearchFilterField(
+                    UsersSearchFilterField(
                         value = searchQuery,
                         onValueChange = onSearchChanged,
                         placeholder = searchPlaceholder,
@@ -582,7 +580,7 @@ private fun CompanyUsersFilterBar(
                         horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SearchFilterField(
+                        UsersSearchFilterField(
                             value = searchQuery,
                             onValueChange = onSearchChanged,
                             placeholder = searchPlaceholder,
@@ -636,7 +634,7 @@ private fun CompanyUsersFilterBar(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
                 ) {
-                    SearchFilterField(
+                    UsersSearchFilterField(
                         value = searchQuery,
                         onValueChange = onSearchChanged,
                         placeholder = searchPlaceholder,
@@ -701,86 +699,6 @@ private fun CompanyUsersFilterBar(
             }
         }
     }
-}
-
-@Composable
-private fun SearchFilterField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val leadingTint by animateColorAsState(
-        targetValue =
-            if (isFocused || value.isNotEmpty()) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        animationSpec = tween(durationMillis = 180),
-        label = "users-search-leading-tint",
-    )
-
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        interactionSource = interactionSource,
-        textStyle = MaterialTheme.typography.bodyMedium,
-        label = {
-            Text(
-                text = stringResource(Res.string.users_search_label),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        placeholder = {
-            Text(
-                text = placeholder,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        leadingIcon = {
-            Icon(
-                painter = painterResource(Res.drawable.ic_search),
-                contentDescription = null,
-                tint = leadingTint,
-                modifier = Modifier.size(AmberDimens.ListIcon),
-            )
-        },
-        trailingIcon = {
-            Box(
-                modifier = Modifier.size(AmberDimens.EventsFieldActionSlot),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (value.isNotEmpty()) {
-                    IconButton(
-                        onClick = { onValueChange("") },
-                        modifier = Modifier.size(AmberDimens.EventsFieldActionSlot),
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_close),
-                            contentDescription = null,
-                            modifier = Modifier.size(AmberDimens.ListIcon),
-                        )
-                    }
-                }
-            }
-        },
-        singleLine = true,
-        shape = RoundedCornerShape(AmberCorners.Medium),
-        colors =
-            OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                focusedLabelColor = MaterialTheme.colorScheme.primary,
-                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                cursorColor = MaterialTheme.colorScheme.primary,
-            ),
-        modifier = modifier.height(AmberDimens.EventsFilterFieldHeight),
-    )
 }
 
 @Composable
@@ -905,113 +823,6 @@ private fun ModeDropdown(
         onSelect = onTabSelected,
         modifier = modifier,
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun <T> EventsStyleFilterDropdown(
-    label: String,
-    valueText: String,
-    isActive: Boolean,
-    options: List<T>,
-    selected: T,
-    optionLabel: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 180),
-        label = "users-dropdown-arrow-rotation",
-    )
-    val arrowTint by animateColorAsState(
-        targetValue =
-            if (expanded || isActive) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-        animationSpec = tween(durationMillis = 180),
-        label = "users-dropdown-arrow-tint",
-    )
-
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-        modifier = modifier,
-    ) {
-        OutlinedTextField(
-            value = valueText,
-            onValueChange = {},
-            readOnly = true,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium,
-            label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            trailingIcon = {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_expand_more),
-                    contentDescription = null,
-                    tint = arrowTint,
-                    modifier = Modifier.size(AmberDimens.ListIcon).rotate(arrowRotation),
-                )
-            },
-            shape = RoundedCornerShape(AmberCorners.Medium),
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor =
-                        if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                    focusedLabelColor = MaterialTheme.colorScheme.primary,
-                    unfocusedLabelColor =
-                        if (isActive) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    cursorColor = MaterialTheme.colorScheme.primary,
-                ),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(AmberDimens.EventsFilterFieldHeight)
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            options.forEach { option ->
-                val isSelected = option == selected
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = optionLabel(option),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    leadingIcon =
-                        if (isSelected) {
-                            {
-                                Icon(
-                                    painter = painterResource(Res.drawable.ic_check_circle),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
-                )
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1196,51 +1007,37 @@ private fun CompanyMembersTablePane(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
     ) {
-        // Table header pill
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(AmberCorners.ExtraLarge),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-        ) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AmberDimens.CardPadding, vertical = AmberDimens.UsersCardPadding),
-                horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(Res.string.users_table_col_name_email),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1.25f),
-                )
-                Text(
-                    text = stringResource(Res.string.users_table_col_position),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(0.8f),
-                )
-                Text(
-                    text = stringResource(Res.string.users_table_col_status),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(0.95f),
-                )
-                Text(
-                    text = stringResource(Res.string.users_table_col_permissions),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1.35f),
-                )
-                Text(
-                    text = stringResource(Res.string.users_table_col_expires_at),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(0.65f),
-                )
-            }
+        UsersTableHeaderShell {
+            Text(
+                text = stringResource(Res.string.users_table_col_name_email),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1.25f),
+            )
+            Text(
+                text = stringResource(Res.string.users_table_col_position),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(0.8f),
+            )
+            Text(
+                text = stringResource(Res.string.users_table_col_status),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(0.95f),
+            )
+            Text(
+                text = stringResource(Res.string.users_table_col_permissions),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1.35f),
+            )
+            Text(
+                text = stringResource(Res.string.users_table_col_expires_at),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(0.65f),
+            )
         }
 
         when {
@@ -1277,123 +1074,94 @@ private fun CompanyMemberTableRow(
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    val bgColor =
-        if (isSelected) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        }
-    val border =
-        if (isSelected) {
-            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-        } else {
-            null
+    UsersTableRowShell(
+        isSelected = isSelected,
+        onClick = onClick,
+    ) {
+        // Col 1: Name, Email (+ extra access origins badge if applicable)
+        Column(
+            modifier = Modifier.weight(1.25f),
+            verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+        ) {
+            Text(
+                text = member.fullName,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = member.email,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (member.hasAdditionalAccessOrigins) {
+                StatusPillBadge(
+                    text = stringResource(Res.string.users_badge_extra_origins),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            }
         }
 
-    Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = AmberDimens.UsersTableRowMinHeight)
-                .clip(RoundedCornerShape(AmberCorners.Large))
-                .clickable(onClick = onClick),
-        shape = RoundedCornerShape(AmberCorners.Large),
-        color = bgColor,
-        border = border,
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = AmberDimens.CardPadding, vertical = AmberDimens.UsersCardPadding),
-            horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Col 1: Name, Email (+ extra access origins badge if applicable)
-            Column(
-                modifier = Modifier.weight(1.25f),
-                verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
-            ) {
+        // Col 2: Position
+        Text(
+            text = member.position?.takeIf { it.isNotBlank() } ?: "—",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(0.8f),
+        )
+
+        // Col 3: Status dot pills
+        Box(modifier = Modifier.weight(0.95f)) {
+            MemberStatusBadges(
+                effectiveState = member.effectiveState,
+                isAccountFrozen = member.isAccountFrozen,
+                isPendingFirstLogin = member.isPendingFirstLogin,
+            )
+        }
+
+        // Col 4: Permissions (outlined pills: up to 2 permissions + +N)
+        Box(modifier = Modifier.weight(1.35f)) {
+            val sortedPerms = member.tenantPermissions.sortedBy { it.ordinal }
+            if (sortedPerms.isEmpty()) {
                 Text(
-                    text = member.fullName,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = member.email,
+                    text = stringResource(Res.string.users_label_no_permissions),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                if (member.hasAdditionalAccessOrigins) {
-                    StatusPillBadge(
-                        text = stringResource(Res.string.users_badge_extra_origins),
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    )
-                }
-            }
-
-            // Col 2: Position
-            Text(
-                text = member.position?.takeIf { it.isNotBlank() } ?: "—",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(0.8f),
-            )
-
-            // Col 3: Status dot pills
-            Box(modifier = Modifier.weight(0.95f)) {
-                MemberStatusBadges(
-                    effectiveState = member.effectiveState,
-                    isAccountFrozen = member.isAccountFrozen,
-                    isPendingFirstLogin = member.isPendingFirstLogin,
-                )
-            }
-
-            // Col 4: Permissions (outlined pills: up to 2 permissions + +N)
-            Box(modifier = Modifier.weight(1.35f)) {
-                val sortedPerms = member.tenantPermissions.sortedBy { it.ordinal }
-                if (sortedPerms.isEmpty()) {
-                    Text(
-                        text = stringResource(Res.string.users_label_no_permissions),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    val displayed = sortedPerms.take(2)
-                    val remaining = sortedPerms.size - displayed.size
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
-                        verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
-                    ) {
-                        displayed.forEach { perm ->
-                            PermissionTagChip(text = stringResource(perm.labelRes()))
-                        }
-                        if (remaining > 0) {
-                            PermissionTagChip(
-                                text = stringResource(Res.string.users_badge_more_count, remaining),
-                            )
-                        }
+            } else {
+                val displayed = sortedPerms.take(2)
+                val remaining = sortedPerms.size - displayed.size
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                    verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                ) {
+                    displayed.forEach { perm ->
+                        PermissionTagChip(text = stringResource(perm.labelRes()))
+                    }
+                    if (remaining > 0) {
+                        PermissionTagChip(
+                            text = stringResource(Res.string.users_badge_more_count, remaining),
+                        )
                     }
                 }
             }
-
-            // Col 5: Active until
-            Text(
-                text =
-                    member.expiresAt?.let(MembershipDateCodec::formatDisplay)
-                        ?: stringResource(Res.string.users_badge_permanent),
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(0.65f),
-            )
         }
+
+        // Col 5: Active until
+        Text(
+            text =
+                member.expiresAt?.let(MembershipDateCodec::formatDisplay)
+                    ?: stringResource(Res.string.users_badge_permanent),
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(0.65f),
+        )
     }
 }
 
@@ -1588,9 +1356,14 @@ private fun CompanyMemberDetailPane(
         }
 
         if (state.canReadAudit) {
-            DetailPillSegmentedSwitch(
-                selectedTab = state.detailTab,
-                onTabSelected = onDetailTabSelected,
+            DetailSegmentedPillBar(
+                items =
+                    listOf(
+                        CompanyDetailTab.PROFILE to Res.string.users_tab_profile,
+                        CompanyDetailTab.HISTORY to Res.string.users_tab_history,
+                    ),
+                selected = state.detailTab,
+                onSelect = onDetailTabSelected,
             )
         }
 
@@ -1812,57 +1585,6 @@ private fun CompanyMemberDetailPane(
                     onClick = onOpenEdit,
                     enabled = !state.isMutating,
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetailPillSegmentedSwitch(
-    selectedTab: CompanyDetailTab,
-    onTabSelected: (CompanyDetailTab) -> Unit,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(AmberDimens.UsersGapTiny),
-            horizontalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
-        ) {
-            listOf(
-                CompanyDetailTab.PROFILE to Res.string.users_tab_profile,
-                CompanyDetailTab.HISTORY to Res.string.users_tab_history,
-            ).forEach { (tab, labelRes) ->
-                val selected = tab == selectedTab
-                Surface(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(50))
-                            .clickable { onTabSelected(tab) },
-                    shape = RoundedCornerShape(50),
-                    color =
-                        if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        },
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelLarge,
-                        color =
-                            if (selected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = AmberDimens.GapSmall),
-                    )
-                }
             }
         }
     }

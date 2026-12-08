@@ -1,8 +1,7 @@
 package studio.acmenra.control.feature.users.presentation.global
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,14 +26,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,7 +45,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -64,8 +64,6 @@ import studio.acmenra.control.core.ui.components.ProvideTopBar
 import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.ic_add
 import studio.acmenra.control.core.ui.generated.resources.ic_arrow_back
-import studio.acmenra.control.core.ui.generated.resources.ic_close
-import studio.acmenra.control.core.ui.generated.resources.ic_search
 import studio.acmenra.control.core.ui.generated.resources.users_action_add_membership
 import studio.acmenra.control.core.ui.generated.resources.users_action_back
 import studio.acmenra.control.core.ui.generated.resources.users_action_cancel
@@ -85,9 +83,7 @@ import studio.acmenra.control.core.ui.generated.resources.users_action_suspend
 import studio.acmenra.control.core.ui.generated.resources.users_action_transfer_email
 import studio.acmenra.control.core.ui.generated.resources.users_action_unfreeze
 import studio.acmenra.control.core.ui.generated.resources.users_badge_billing_override
-import studio.acmenra.control.core.ui.generated.resources.users_badge_companies_count
-import studio.acmenra.control.core.ui.generated.resources.users_badge_frozen
-import studio.acmenra.control.core.ui.generated.resources.users_badge_pending_login
+import studio.acmenra.control.core.ui.generated.resources.users_badge_more_count
 import studio.acmenra.control.core.ui.generated.resources.users_badge_permanent
 import studio.acmenra.control.core.ui.generated.resources.users_badge_until
 import studio.acmenra.control.core.ui.generated.resources.users_companies_degraded_hint
@@ -119,6 +115,7 @@ import studio.acmenra.control.core.ui.generated.resources.users_field_ticket_ref
 import studio.acmenra.control.core.ui.generated.resources.users_filter_account_active
 import studio.acmenra.control.core.ui.generated.resources.users_filter_account_all
 import studio.acmenra.control.core.ui.generated.resources.users_filter_account_frozen
+import studio.acmenra.control.core.ui.generated.resources.users_filter_first_login_title
 import studio.acmenra.control.core.ui.generated.resources.users_filter_login_all
 import studio.acmenra.control.core.ui.generated.resources.users_filter_login_logged_in
 import studio.acmenra.control.core.ui.generated.resources.users_filter_login_pending
@@ -126,11 +123,15 @@ import studio.acmenra.control.core.ui.generated.resources.users_filter_scope_all
 import studio.acmenra.control.core.ui.generated.resources.users_filter_scope_global_admin
 import studio.acmenra.control.core.ui.generated.resources.users_filter_scope_has_grant
 import studio.acmenra.control.core.ui.generated.resources.users_filter_scope_no_companies
+import studio.acmenra.control.core.ui.generated.resources.users_filter_scope_short
+import studio.acmenra.control.core.ui.generated.resources.users_filter_status_short
 import studio.acmenra.control.core.ui.generated.resources.users_global_title
 import studio.acmenra.control.core.ui.generated.resources.users_hint_billing_override_requires_companies_manage
 import studio.acmenra.control.core.ui.generated.resources.users_label_global_permissions
 import studio.acmenra.control.core.ui.generated.resources.users_label_last_login
 import studio.acmenra.control.core.ui.generated.resources.users_label_never_logged_in
+import studio.acmenra.control.core.ui.generated.resources.users_label_no_companies
+import studio.acmenra.control.core.ui.generated.resources.users_label_no_global_permissions
 import studio.acmenra.control.core.ui.generated.resources.users_label_permissions
 import studio.acmenra.control.core.ui.generated.resources.users_label_support_permissions
 import studio.acmenra.control.core.ui.generated.resources.users_label_timezone
@@ -139,10 +140,18 @@ import studio.acmenra.control.core.ui.generated.resources.users_select_member_hi
 import studio.acmenra.control.core.ui.generated.resources.users_sort_created
 import studio.acmenra.control.core.ui.generated.resources.users_sort_email
 import studio.acmenra.control.core.ui.generated.resources.users_sort_last_login
-import studio.acmenra.control.core.ui.generated.resources.users_tab_account_companies
+import studio.acmenra.control.core.ui.generated.resources.users_sort_short
+import studio.acmenra.control.core.ui.generated.resources.users_tab_companies_short
+import studio.acmenra.control.core.ui.generated.resources.users_tab_grants_short
 import studio.acmenra.control.core.ui.generated.resources.users_tab_history
 import studio.acmenra.control.core.ui.generated.resources.users_tab_support_grants
+import studio.acmenra.control.core.ui.generated.resources.users_table_col_account
+import studio.acmenra.control.core.ui.generated.resources.users_table_col_companies
+import studio.acmenra.control.core.ui.generated.resources.users_table_col_global_perms
+import studio.acmenra.control.core.ui.generated.resources.users_table_col_last_login
+import studio.acmenra.control.core.ui.generated.resources.users_table_col_status
 import studio.acmenra.control.core.ui.notice.ConsumeNotices
+import studio.acmenra.control.core.ui.theme.AmberBreakpoints
 import studio.acmenra.control.core.ui.theme.AmberCorners
 import studio.acmenra.control.core.ui.theme.AmberDimens
 import studio.acmenra.control.feature.users.domain.model.AccountFreezeCatalog
@@ -159,7 +168,10 @@ import studio.acmenra.control.feature.users.domain.model.MembershipManualState
 import studio.acmenra.control.feature.users.domain.model.TenantRolePreset
 import studio.acmenra.control.feature.users.domain.model.UserAccount
 import studio.acmenra.control.feature.users.presentation.company.MembershipFormField
+import studio.acmenra.control.feature.users.presentation.components.AccountStatusBadges
 import studio.acmenra.control.feature.users.presentation.components.AdaptiveMembershipDialogContainer
+import studio.acmenra.control.feature.users.presentation.components.DetailSegmentedPillBar
+import studio.acmenra.control.feature.users.presentation.components.EventsStyleFilterDropdown
 import studio.acmenra.control.feature.users.presentation.components.GlobalPermissionCheckboxGroup
 import studio.acmenra.control.feature.users.presentation.components.MembershipFormFields
 import studio.acmenra.control.feature.users.presentation.components.MembershipStateBadge
@@ -167,6 +179,10 @@ import studio.acmenra.control.feature.users.presentation.components.PermissionTa
 import studio.acmenra.control.feature.users.presentation.components.StatusPillBadge
 import studio.acmenra.control.feature.users.presentation.components.TenantPermissionMatrixEditor
 import studio.acmenra.control.feature.users.presentation.components.UserHistoryEventCard
+import studio.acmenra.control.feature.users.presentation.components.UsersSearchFilterField
+import studio.acmenra.control.feature.users.presentation.components.UsersTableHeaderShell
+import studio.acmenra.control.feature.users.presentation.components.UsersTableRowShell
+import studio.acmenra.control.feature.users.presentation.components.formatShortInstantDate
 import studio.acmenra.control.feature.users.presentation.components.labelRes
 
 @Composable
@@ -335,101 +351,135 @@ internal fun GlobalUsersScreen(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val isWide = maxWidth >= AmberDimens.TabletBreakpoint
-        if (isWide) {
-            Row(modifier = Modifier.fillMaxSize()) {
-                GlobalUsersListPane(
+        val isCompact = maxWidth < AmberDimens.TabletBreakpoint
+        if (isCompact && state.selectedUserId != null) {
+            GlobalUserDetailPane(
+                state = state,
+                showBack = true,
+                onBack = { onSelectUser(null) },
+                onRetryDetail = { onSelectUser(state.selectedUserId) },
+                onDetailTabSelected = onDetailTabSelected,
+                onOpenEditAccount = onOpenEditAccount,
+                onResendCredentials = onResendCredentials,
+                onOpenFreezeDialog = onOpenFreezeDialog,
+                onUnfreezeAccount = onUnfreezeAccount,
+                onOpenAddMembership = onOpenAddMembership,
+                onOpenEditMembership = onOpenEditMembership,
+                onOpenTransferMembership = onOpenTransferMembership,
+                onSuspendMembership = onSuspendMembership,
+                onResumeMembership = onResumeMembership,
+                onRequestRemoveMembership = onRequestRemoveMembership,
+                onOpenCreateSupportGrant = onOpenCreateSupportGrant,
+                onOpenEditSupportGrant = onOpenEditSupportGrant,
+                onRequestRevokeSupportGrant = onRequestRevokeSupportGrant,
+                modifier = Modifier.fillMaxSize().padding(AmberDimens.ScreenMargin),
+            )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(AmberDimens.ScreenMargin),
+                verticalArrangement = Arrangement.spacedBy(AmberDimens.GapMedium),
+            ) {
+                GlobalUsersFilterBar(
                     state = state,
-                    onRetryInitialLoad = onRetryInitialLoad,
+                    isCompact = isCompact,
                     onSearchQueryChanged = onSearchQueryChanged,
                     onAccountStatusFilterChanged = onAccountStatusFilterChanged,
                     onFirstLoginFilterChanged = onFirstLoginFilterChanged,
                     onScopeFilterChanged = onScopeFilterChanged,
                     onSortChanged = onSortChanged,
-                    onLoadNextPage = onLoadNextPage,
-                    onRetryNextPage = onRetryNextPage,
-                    onSelectUser = { onSelectUser(it) },
-                    modifier =
-                        Modifier
-                            .width(AmberDimens.UsersListPaneWidth)
-                            .fillMaxHeight(),
                 )
-                HorizontalDivider(
-                    modifier = Modifier.fillMaxHeight().width(AmberDimens.OutlinedBorderWidth),
-                )
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    if (state.selectedUserId != null) {
-                        GlobalUserDetailPane(
-                            state = state,
-                            showBack = false,
-                            onBack = {},
-                            onRetryDetail = { onSelectUser(state.selectedUserId) },
-                            onDetailTabSelected = onDetailTabSelected,
-                            onOpenEditAccount = onOpenEditAccount,
-                            onResendCredentials = onResendCredentials,
-                            onOpenFreezeDialog = onOpenFreezeDialog,
-                            onUnfreezeAccount = onUnfreezeAccount,
-                            onOpenAddMembership = onOpenAddMembership,
-                            onOpenEditMembership = onOpenEditMembership,
-                            onOpenTransferMembership = onOpenTransferMembership,
-                            onSuspendMembership = onSuspendMembership,
-                            onResumeMembership = onResumeMembership,
-                            onRequestRemoveMembership = onRequestRemoveMembership,
-                            onOpenCreateSupportGrant = onOpenCreateSupportGrant,
-                            onOpenEditSupportGrant = onOpenEditSupportGrant,
-                            onRequestRevokeSupportGrant = onRequestRevokeSupportGrant,
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.users_select_member_hint),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+
+                when {
+                    state.isInitialLoading -> {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
                         }
                     }
+
+                    state.initialLoadError && state.items.isEmpty() -> {
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(AmberDimens.GapMedium),
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.users_error_load),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                AmberButton(
+                                    text = stringResource(Res.string.users_action_retry),
+                                    onClick = onRetryInitialLoad,
+                                )
+                            }
+                        }
+                    }
+
+                    !isCompact -> {
+                        Row(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapMedium),
+                        ) {
+                            GlobalUsersTablePane(
+                                state = state,
+                                onLoadNextPage = onLoadNextPage,
+                                onRetryNextPage = onRetryNextPage,
+                                onSelectUser = { onSelectUser(it) },
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                            )
+                            Surface(
+                                modifier = Modifier.width(AmberDimens.UsersDetailPaneWidth).fillMaxHeight(),
+                                shape = RoundedCornerShape(AmberCorners.ExtraLarge),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            ) {
+                                if (state.selectedUserId != null) {
+                                    GlobalUserDetailPane(
+                                        state = state,
+                                        showBack = false,
+                                        onBack = {},
+                                        onRetryDetail = { onSelectUser(state.selectedUserId) },
+                                        onDetailTabSelected = onDetailTabSelected,
+                                        onOpenEditAccount = onOpenEditAccount,
+                                        onResendCredentials = onResendCredentials,
+                                        onOpenFreezeDialog = onOpenFreezeDialog,
+                                        onUnfreezeAccount = onUnfreezeAccount,
+                                        onOpenAddMembership = onOpenAddMembership,
+                                        onOpenEditMembership = onOpenEditMembership,
+                                        onOpenTransferMembership = onOpenTransferMembership,
+                                        onSuspendMembership = onSuspendMembership,
+                                        onResumeMembership = onResumeMembership,
+                                        onRequestRemoveMembership = onRequestRemoveMembership,
+                                        onOpenCreateSupportGrant = onOpenCreateSupportGrant,
+                                        onOpenEditSupportGrant = onOpenEditSupportGrant,
+                                        onRequestRevokeSupportGrant = onRequestRevokeSupportGrant,
+                                        modifier = Modifier.fillMaxSize().padding(AmberDimens.CardPadding),
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize().padding(AmberDimens.CardPadding),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = stringResource(Res.string.users_select_member_hint),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    else -> {
+                        GlobalUsersCompactListPane(
+                            state = state,
+                            onLoadNextPage = onLoadNextPage,
+                            onRetryNextPage = onRetryNextPage,
+                            onSelectUser = { onSelectUser(it) },
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                        )
+                    }
                 }
-            }
-        } else {
-            if (state.selectedUserId != null) {
-                GlobalUserDetailPane(
-                    state = state,
-                    showBack = true,
-                    onBack = { onSelectUser(null) },
-                    onRetryDetail = { onSelectUser(state.selectedUserId) },
-                    onDetailTabSelected = onDetailTabSelected,
-                    onOpenEditAccount = onOpenEditAccount,
-                    onResendCredentials = onResendCredentials,
-                    onOpenFreezeDialog = onOpenFreezeDialog,
-                    onUnfreezeAccount = onUnfreezeAccount,
-                    onOpenAddMembership = onOpenAddMembership,
-                    onOpenEditMembership = onOpenEditMembership,
-                    onOpenTransferMembership = onOpenTransferMembership,
-                    onSuspendMembership = onSuspendMembership,
-                    onResumeMembership = onResumeMembership,
-                    onRequestRemoveMembership = onRequestRemoveMembership,
-                    onOpenCreateSupportGrant = onOpenCreateSupportGrant,
-                    onOpenEditSupportGrant = onOpenEditSupportGrant,
-                    onRequestRevokeSupportGrant = onRequestRevokeSupportGrant,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                GlobalUsersListPane(
-                    state = state,
-                    onRetryInitialLoad = onRetryInitialLoad,
-                    onSearchQueryChanged = onSearchQueryChanged,
-                    onAccountStatusFilterChanged = onAccountStatusFilterChanged,
-                    onFirstLoginFilterChanged = onFirstLoginFilterChanged,
-                    onScopeFilterChanged = onScopeFilterChanged,
-                    onSortChanged = onSortChanged,
-                    onLoadNextPage = onLoadNextPage,
-                    onRetryNextPage = onRetryNextPage,
-                    onSelectUser = { onSelectUser(it) },
-                    modifier = Modifier.fillMaxSize(),
-                )
             }
         }
     }
@@ -519,225 +569,564 @@ internal fun GlobalUsersScreen(
 }
 
 @Composable
-private fun GlobalUsersListPane(
+private fun GlobalUsersFilterBar(
     state: GlobalUsersState,
-    onRetryInitialLoad: () -> Unit,
+    isCompact: Boolean,
     onSearchQueryChanged: (String) -> Unit,
     onAccountStatusFilterChanged: (GlobalAccountStatusFilter) -> Unit,
     onFirstLoginFilterChanged: (FirstLoginFilter) -> Unit,
     onScopeFilterChanged: (GlobalScopeFilter) -> Unit,
     onSortChanged: (GlobalUsersSort) -> Unit,
+) {
+    val searchPlaceholder = stringResource(Res.string.users_search_global_placeholder)
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val isSingleRowWide = maxWidth >= AmberBreakpoints.EventsWide
+        val isNarrowCompact = isCompact && maxWidth < AmberBreakpoints.UsersFilterCompact
+
+        when {
+            isSingleRowWide -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    UsersSearchFilterField(
+                        value = state.searchQuery,
+                        onValueChange = onSearchQueryChanged,
+                        placeholder = searchPlaceholder,
+                        modifier = Modifier.weight(1f),
+                    )
+                    AccountStatusFilterDropdown(
+                        selected = state.accountStatusFilter,
+                        onSelected = onAccountStatusFilterChanged,
+                        modifier = Modifier.width(AmberDimens.UsersFilterAccountStatusWidth),
+                    )
+                    GlobalFirstLoginFilterDropdown(
+                        selected = state.firstLoginFilter,
+                        onSelected = onFirstLoginFilterChanged,
+                        modifier = Modifier.width(AmberDimens.UsersFilterFirstLoginWidth),
+                    )
+                    ScopeFilterDropdown(
+                        selected = state.scopeFilter,
+                        onSelected = onScopeFilterChanged,
+                        modifier = Modifier.width(AmberDimens.UsersFilterScopeWidth),
+                    )
+                    SortFilterDropdown(
+                        selected = state.sort,
+                        onSelected = onSortChanged,
+                        modifier = Modifier.width(AmberDimens.UsersFilterSortWidth),
+                    )
+                }
+            }
+
+            !isNarrowCompact -> {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        UsersSearchFilterField(
+                            value = state.searchQuery,
+                            onValueChange = onSearchQueryChanged,
+                            placeholder = searchPlaceholder,
+                            modifier = Modifier.weight(1f),
+                        )
+                        SortFilterDropdown(
+                            selected = state.sort,
+                            onSelected = onSortChanged,
+                            modifier = Modifier.width(AmberDimens.UsersFilterSortWidth),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AccountStatusFilterDropdown(
+                            selected = state.accountStatusFilter,
+                            onSelected = onAccountStatusFilterChanged,
+                            modifier = Modifier.weight(1f),
+                        )
+                        GlobalFirstLoginFilterDropdown(
+                            selected = state.firstLoginFilter,
+                            onSelected = onFirstLoginFilterChanged,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ScopeFilterDropdown(
+                            selected = state.scopeFilter,
+                            onSelected = onScopeFilterChanged,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            else -> {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                ) {
+                    UsersSearchFilterField(
+                        value = state.searchQuery,
+                        onValueChange = onSearchQueryChanged,
+                        placeholder = searchPlaceholder,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AccountStatusFilterDropdown(
+                            selected = state.accountStatusFilter,
+                            onSelected = onAccountStatusFilterChanged,
+                            modifier = Modifier.weight(1f),
+                        )
+                        GlobalFirstLoginFilterDropdown(
+                            selected = state.firstLoginFilter,
+                            onSelected = onFirstLoginFilterChanged,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ScopeFilterDropdown(
+                            selected = state.scopeFilter,
+                            onSelected = onScopeFilterChanged,
+                            modifier = Modifier.weight(1f),
+                        )
+                        SortFilterDropdown(
+                            selected = state.sort,
+                            onSelected = onSortChanged,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountStatusFilterDropdown(
+    selected: GlobalAccountStatusFilter,
+    onSelected: (GlobalAccountStatusFilter) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selectedText =
+        when (selected) {
+            GlobalAccountStatusFilter.ALL -> stringResource(Res.string.users_filter_account_all)
+            GlobalAccountStatusFilter.ACTIVE -> stringResource(Res.string.users_filter_account_active)
+            GlobalAccountStatusFilter.FROZEN -> stringResource(Res.string.users_filter_account_frozen)
+        }
+    EventsStyleFilterDropdown(
+        label = stringResource(Res.string.users_filter_status_short),
+        valueText = selectedText,
+        isActive = selected != GlobalAccountStatusFilter.ALL,
+        options = GlobalAccountStatusFilter.entries,
+        selected = selected,
+        optionLabel = { entry ->
+            when (entry) {
+                GlobalAccountStatusFilter.ALL -> stringResource(Res.string.users_filter_account_all)
+                GlobalAccountStatusFilter.ACTIVE -> stringResource(Res.string.users_filter_account_active)
+                GlobalAccountStatusFilter.FROZEN -> stringResource(Res.string.users_filter_account_frozen)
+            }
+        },
+        onSelect = onSelected,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun GlobalFirstLoginFilterDropdown(
+    selected: FirstLoginFilter,
+    onSelected: (FirstLoginFilter) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selectedText =
+        when (selected) {
+            FirstLoginFilter.ALL -> stringResource(Res.string.users_filter_login_all)
+            FirstLoginFilter.PENDING -> stringResource(Res.string.users_filter_login_pending)
+            FirstLoginFilter.LOGGED_IN -> stringResource(Res.string.users_filter_login_logged_in)
+        }
+    EventsStyleFilterDropdown(
+        label = stringResource(Res.string.users_filter_first_login_title),
+        valueText = selectedText,
+        isActive = selected != FirstLoginFilter.ALL,
+        options = FirstLoginFilter.entries,
+        selected = selected,
+        optionLabel = { entry ->
+            when (entry) {
+                FirstLoginFilter.ALL -> stringResource(Res.string.users_filter_login_all)
+                FirstLoginFilter.PENDING -> stringResource(Res.string.users_filter_login_pending)
+                FirstLoginFilter.LOGGED_IN -> stringResource(Res.string.users_filter_login_logged_in)
+            }
+        },
+        onSelect = onSelected,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun ScopeFilterDropdown(
+    selected: GlobalScopeFilter,
+    onSelected: (GlobalScopeFilter) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selectedText =
+        when (selected) {
+            GlobalScopeFilter.ALL -> stringResource(Res.string.users_filter_scope_all)
+            GlobalScopeFilter.GLOBAL_ADMIN -> stringResource(Res.string.users_filter_scope_global_admin)
+            GlobalScopeFilter.NO_COMPANIES -> stringResource(Res.string.users_filter_scope_no_companies)
+            GlobalScopeFilter.HAS_SUPPORT_GRANT -> stringResource(Res.string.users_filter_scope_has_grant)
+        }
+    EventsStyleFilterDropdown(
+        label = stringResource(Res.string.users_filter_scope_short),
+        valueText = selectedText,
+        isActive = selected != GlobalScopeFilter.ALL,
+        options = GlobalScopeFilter.entries,
+        selected = selected,
+        optionLabel = { entry ->
+            when (entry) {
+                GlobalScopeFilter.ALL -> stringResource(Res.string.users_filter_scope_all)
+                GlobalScopeFilter.GLOBAL_ADMIN -> stringResource(Res.string.users_filter_scope_global_admin)
+                GlobalScopeFilter.NO_COMPANIES -> stringResource(Res.string.users_filter_scope_no_companies)
+                GlobalScopeFilter.HAS_SUPPORT_GRANT -> stringResource(Res.string.users_filter_scope_has_grant)
+            }
+        },
+        onSelect = onSelected,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun SortFilterDropdown(
+    selected: GlobalUsersSort,
+    onSelected: (GlobalUsersSort) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selectedText =
+        when (selected) {
+            GlobalUsersSort.EMAIL_ASC -> stringResource(Res.string.users_sort_email)
+            GlobalUsersSort.CREATED_DESC -> stringResource(Res.string.users_sort_created)
+            GlobalUsersSort.LAST_LOGIN_DESC -> stringResource(Res.string.users_sort_last_login)
+        }
+    EventsStyleFilterDropdown(
+        label = stringResource(Res.string.users_sort_short),
+        valueText = selectedText,
+        isActive = selected != GlobalUsersSort.EMAIL_ASC,
+        options = GlobalUsersSort.entries,
+        selected = selected,
+        optionLabel = { entry ->
+            when (entry) {
+                GlobalUsersSort.EMAIL_ASC -> stringResource(Res.string.users_sort_email)
+                GlobalUsersSort.CREATED_DESC -> stringResource(Res.string.users_sort_created)
+                GlobalUsersSort.LAST_LOGIN_DESC -> stringResource(Res.string.users_sort_last_login)
+            }
+        },
+        onSelect = onSelected,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun GlobalUsersTablePane(
+    state: GlobalUsersState,
     onLoadNextPage: () -> Unit,
     onRetryNextPage: () -> Unit,
     onSelectUser: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(AmberDimens.ScreenMargin),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
     ) {
-        OutlinedTextField(
-            value = state.searchQuery,
-            onValueChange = onSearchQueryChanged,
-            placeholder = { Text(stringResource(Res.string.users_search_global_placeholder)) },
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_search),
-                    contentDescription = null,
-                    modifier = Modifier.size(AmberDimens.ListIcon),
-                )
-            },
-            trailingIcon =
-                if (state.searchQuery.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { onSearchQueryChanged("") }) {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_close),
-                                contentDescription = null,
-                                modifier = Modifier.size(AmberDimens.ListIcon),
-                            )
-                        }
-                    }
-                } else {
-                    null
-                },
-            singleLine = true,
-            shape = RoundedCornerShape(AmberCorners.Medium),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
-        ) {
-            GlobalAccountStatusFilter.entries.forEach { entry ->
-                val label =
-                    when (entry) {
-                        GlobalAccountStatusFilter.ALL -> stringResource(Res.string.users_filter_account_all)
-                        GlobalAccountStatusFilter.ACTIVE -> stringResource(Res.string.users_filter_account_active)
-                        GlobalAccountStatusFilter.FROZEN -> stringResource(Res.string.users_filter_account_frozen)
-                    }
-                FilterChip(
-                    selected = state.accountStatusFilter == entry,
-                    onClick = { onAccountStatusFilterChanged(entry) },
-                    label = { Text(label) },
-                )
-            }
-            FirstLoginFilter.entries.forEach { entry ->
-                val label =
-                    when (entry) {
-                        FirstLoginFilter.ALL -> stringResource(Res.string.users_filter_login_all)
-                        FirstLoginFilter.PENDING -> stringResource(Res.string.users_filter_login_pending)
-                        FirstLoginFilter.LOGGED_IN -> stringResource(Res.string.users_filter_login_logged_in)
-                    }
-                FilterChip(
-                    selected = state.firstLoginFilter == entry,
-                    onClick = { onFirstLoginFilterChanged(entry) },
-                    label = { Text(label) },
-                )
-            }
+        UsersTableHeaderShell {
+            Text(
+                text = stringResource(Res.string.users_table_col_account),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1.3f),
+            )
+            Text(
+                text = stringResource(Res.string.users_table_col_status),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(0.9f),
+            )
+            Text(
+                text = stringResource(Res.string.users_table_col_global_perms),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1.25f),
+            )
+            Text(
+                text = stringResource(Res.string.users_table_col_companies),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1.1f),
+            )
+            Text(
+                text = stringResource(Res.string.users_table_col_last_login),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(0.7f),
+            )
         }
 
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
-        ) {
-            GlobalScopeFilter.entries.forEach { entry ->
-                val label =
-                    when (entry) {
-                        GlobalScopeFilter.ALL -> stringResource(Res.string.users_filter_scope_all)
-                        GlobalScopeFilter.GLOBAL_ADMIN -> stringResource(Res.string.users_filter_scope_global_admin)
-                        GlobalScopeFilter.NO_COMPANIES -> stringResource(Res.string.users_filter_scope_no_companies)
-                        GlobalScopeFilter.HAS_SUPPORT_GRANT -> stringResource(Res.string.users_filter_scope_has_grant)
-                    }
-                FilterChip(
-                    selected = state.scopeFilter == entry,
-                    onClick = { onScopeFilterChanged(entry) },
-                    label = { Text(label) },
-                )
-            }
-        }
-
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
-        ) {
-            GlobalUsersSort.entries.forEach { entry ->
-                val label =
-                    when (entry) {
-                        GlobalUsersSort.EMAIL_ASC -> stringResource(Res.string.users_sort_email)
-                        GlobalUsersSort.CREATED_DESC -> stringResource(Res.string.users_sort_created)
-                        GlobalUsersSort.LAST_LOGIN_DESC -> stringResource(Res.string.users_sort_last_login)
-                    }
-                FilterChip(
-                    selected = state.sort == entry,
-                    onClick = { onSortChanged(entry) },
-                    label = { Text(label) },
-                )
-            }
-        }
-
-        when {
-            state.isInitialLoading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+        if (state.items.isEmpty()) {
+            GlobalEmptyListPlaceholder(state = state)
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+            ) {
+                items(items = state.items, key = { it.userId }) { user ->
+                    GlobalUserTableRow(
+                        user = user,
+                        selected = user.userId == state.selectedUserId,
+                        onClick = { onSelectUser(user.userId) },
+                    )
                 }
-            }
-
-            state.initialLoadError && state.items.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(AmberDimens.GapMedium),
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.users_error_load),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        AmberButton(
-                            text = stringResource(Res.string.users_action_retry),
-                            onClick = onRetryInitialLoad,
-                        )
-                    }
-                }
-            }
-
-            state.items.isEmpty() -> {
-                val hasActiveFilters =
-                    state.searchQuery.isNotBlank() ||
-                        state.accountStatusFilter != GlobalAccountStatusFilter.ALL ||
-                        state.firstLoginFilter != FirstLoginFilter.ALL ||
-                        state.scopeFilter != GlobalScopeFilter.ALL
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text =
-                            if (hasActiveFilters) {
-                                stringResource(Res.string.users_empty_filtered)
-                            } else {
-                                stringResource(Res.string.users_empty_global)
-                            },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                item(key = "pagination_footer") {
+                    GlobalPaginationFooter(
+                        isLoadingNextPage = state.isLoadingNextPage,
+                        paginationError = state.paginationError,
+                        hasMore = state.hasMore,
+                        onLoadNextPage = onLoadNextPage,
+                        onRetryNextPage = onRetryNextPage,
                     )
                 }
             }
+        }
+    }
+}
 
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GlobalUserTableRow(
+    user: GlobalUserSummary,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    UsersTableRowShell(
+        isSelected = selected,
+        onClick = onClick,
+    ) {
+        // Col 1: Email & admin note
+        Column(
+            modifier = Modifier.weight(1.3f),
+            verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+        ) {
+            Text(
+                text = user.email,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!user.adminNote.isNullOrBlank()) {
+                Text(
+                    text = user.adminNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        // Col 2: Status dot pills
+        Box(modifier = Modifier.weight(0.9f)) {
+            AccountStatusBadges(
+                isFrozen = user.isFrozen,
+                isPendingFirstLogin = user.isPendingFirstLogin,
+            )
+        }
+
+        // Col 3: Global permissions (outlined chips + optional SupportGrant indicator)
+        Box(modifier = Modifier.weight(1.25f)) {
+            val sortedGlobal = user.globalPermissions.sortedBy { it.ordinal }
+            if (sortedGlobal.isEmpty() && !user.hasActiveSupportGrant) {
+                Text(
+                    text = stringResource(Res.string.users_label_no_global_permissions),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                    verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
                 ) {
-                    items(items = state.items, key = { it.userId }) { user ->
-                        GlobalUserSummaryCard(
-                            user = user,
-                            selected = user.userId == state.selectedUserId,
-                            onClick = { onSelectUser(user.userId) },
+                    val displayed = sortedGlobal.take(2)
+                    val remaining = sortedGlobal.size - displayed.size
+                    displayed.forEach { perm ->
+                        PermissionTagChip(text = stringResource(perm.labelRes()))
+                    }
+                    if (remaining > 0) {
+                        PermissionTagChip(text = stringResource(Res.string.users_badge_more_count, remaining))
+                    }
+                    if (user.hasActiveSupportGrant) {
+                        StatusPillBadge(
+                            text = stringResource(Res.string.users_tab_support_grants),
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         )
                     }
-                    if (state.isLoadingNextPage) {
-                        item(key = "pagination_loading") {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(AmberDimens.GapMedium),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                CircularProgressIndicator(modifier = Modifier.size(AmberDimens.ListIcon))
-                            }
-                        }
-                    } else if (state.paginationError) {
-                        item(key = "pagination_error") {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(AmberDimens.GapSmall),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AmberOutlinedButton(
-                                    text = stringResource(Res.string.users_action_retry),
-                                    onClick = onRetryNextPage,
-                                )
-                            }
-                        }
-                    } else if (state.hasMore) {
-                        item(key = "pagination_load_more") {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(AmberDimens.GapSmall),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AmberOutlinedButton(
-                                    text = stringResource(Res.string.users_action_load_more),
-                                    onClick = onLoadNextPage,
-                                )
-                            }
-                        }
+                }
+            }
+        }
+
+        // Col 4: Companies summary
+        Box(modifier = Modifier.weight(1.1f)) {
+            if (user.companyNamesSummary.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.users_label_no_companies),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                val displayed = user.companyNamesSummary.take(2)
+                val remaining = user.membershipCount - displayed.size
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                    verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                ) {
+                    displayed.forEach { companyName ->
+                        PermissionTagChip(text = companyName)
+                    }
+                    if (remaining > 0) {
+                        PermissionTagChip(text = stringResource(Res.string.users_badge_more_count, remaining))
                     }
                 }
+            }
+        }
+
+        // Col 5: Last login
+        Text(
+            text =
+                user.lastLoginAt?.let(::formatShortInstantDate)
+                    ?: stringResource(Res.string.users_label_never_logged_in),
+            style = MaterialTheme.typography.bodyMedium,
+            color =
+                if (user.lastLoginAt != null) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(0.7f),
+        )
+    }
+}
+
+@Composable
+private fun GlobalUsersCompactListPane(
+    state: GlobalUsersState,
+    onLoadNextPage: () -> Unit,
+    onRetryNextPage: () -> Unit,
+    onSelectUser: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (state.items.isEmpty()) {
+        GlobalEmptyListPlaceholder(state = state, modifier = modifier)
+    } else {
+        LazyColumn(
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+        ) {
+            items(items = state.items, key = { it.userId }) { user ->
+                GlobalUserSummaryCard(
+                    user = user,
+                    selected = user.userId == state.selectedUserId,
+                    onClick = { onSelectUser(user.userId) },
+                )
+            }
+            item(key = "pagination_footer") {
+                GlobalPaginationFooter(
+                    isLoadingNextPage = state.isLoadingNextPage,
+                    paginationError = state.paginationError,
+                    hasMore = state.hasMore,
+                    onLoadNextPage = onLoadNextPage,
+                    onRetryNextPage = onRetryNextPage,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlobalEmptyListPlaceholder(
+    state: GlobalUsersState,
+    modifier: Modifier = Modifier,
+) {
+    val hasActiveFilters =
+        state.searchQuery.isNotBlank() ||
+            state.accountStatusFilter != GlobalAccountStatusFilter.ALL ||
+            state.firstLoginFilter != FirstLoginFilter.ALL ||
+            state.scopeFilter != GlobalScopeFilter.ALL
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(
+            text =
+                if (hasActiveFilters) {
+                    stringResource(Res.string.users_empty_filtered)
+                } else {
+                    stringResource(Res.string.users_empty_global)
+                },
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun GlobalPaginationFooter(
+    isLoadingNextPage: Boolean,
+    paginationError: Boolean,
+    hasMore: Boolean,
+    onLoadNextPage: () -> Unit,
+    onRetryNextPage: () -> Unit,
+) {
+    when {
+        isLoadingNextPage -> {
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(AmberDimens.GapMedium),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(AmberDimens.ListIcon))
+            }
+        }
+
+        paginationError -> {
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(AmberDimens.GapSmall),
+                contentAlignment = Alignment.Center,
+            ) {
+                AmberOutlinedButton(
+                    text = stringResource(Res.string.users_action_retry),
+                    onClick = onRetryNextPage,
+                )
+            }
+        }
+
+        hasMore -> {
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(AmberDimens.GapSmall),
+                contentAlignment = Alignment.Center,
+            ) {
+                AmberOutlinedButton(
+                    text = stringResource(Res.string.users_action_load_more),
+                    onClick = onLoadNextPage,
+                )
             }
         }
     }
@@ -752,81 +1141,72 @@ private fun GlobalUserSummaryCard(
 ) {
     val containerColor =
         if (selected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            MaterialTheme.colorScheme.secondaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         }
-    Column(
+    Surface(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(AmberCorners.Medium))
-                .background(containerColor)
-                .clickable(onClick = onClick)
-                .padding(AmberDimens.UsersCardPadding),
-        verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                .clip(RoundedCornerShape(AmberCorners.Large))
+                .clickable(onClick = onClick),
+        color = containerColor,
+        shape = RoundedCornerShape(AmberCorners.Large),
     ) {
-        Text(
-            text = user.email,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (!user.adminNote.isNullOrBlank()) {
-            Text(
-                text = user.adminNote,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+        Column(
+            modifier = Modifier.padding(AmberDimens.UsersCardPadding),
             verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
         ) {
-            if (user.isFrozen) {
-                StatusPillBadge(
-                    text = stringResource(Res.string.users_badge_frozen),
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                )
-            }
-            if (user.isPendingFirstLogin) {
-                StatusPillBadge(
-                    text = stringResource(Res.string.users_badge_pending_login),
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-            user.globalPermissions.forEach { perm ->
-                StatusPillBadge(
-                    text = stringResource(perm.labelRes()),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            StatusPillBadge(
-                text = stringResource(Res.string.users_badge_companies_count, user.membershipCount),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (user.hasActiveSupportGrant) {
-                StatusPillBadge(
-                    text = stringResource(Res.string.users_tab_support_grants),
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
-            }
-        }
-        if (user.companyNamesSummary.isNotEmpty()) {
             Text(
-                text = user.companyNamesSummary.joinToString(", "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = user.email,
+                style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (!user.adminNote.isNullOrBlank()) {
+                Text(
+                    text = user.adminNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+            ) {
+                AccountStatusBadges(
+                    isFrozen = user.isFrozen,
+                    isPendingFirstLogin = user.isPendingFirstLogin,
+                )
+                user.globalPermissions.sortedBy { it.ordinal }.forEach { perm ->
+                    PermissionTagChip(text = stringResource(perm.labelRes()))
+                }
+                if (user.hasActiveSupportGrant) {
+                    StatusPillBadge(
+                        text = stringResource(Res.string.users_tab_support_grants),
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                }
+            }
+            if (user.companyNamesSummary.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                    verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                ) {
+                    val displayed = user.companyNamesSummary.take(2)
+                    val remaining = user.membershipCount - displayed.size
+                    displayed.forEach { name ->
+                        PermissionTagChip(text = name)
+                    }
+                    if (remaining > 0) {
+                        PermissionTagChip(text = stringResource(Res.string.users_badge_more_count, remaining))
+                    }
+                }
+            }
         }
     }
 }
@@ -854,36 +1234,37 @@ private fun GlobalUserDetailPane(
     onRequestRevokeSupportGrant: (GlobalSupportGrantItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        if (showBack) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AmberDimens.ScreenMargin, vertical = AmberDimens.GapSmall),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onBack) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_arrow_back),
-                        contentDescription = null,
-                        modifier = Modifier.size(AmberDimens.ListIcon),
-                    )
-                    Spacer(modifier = Modifier.width(AmberDimens.GapSmall))
-                    Text(stringResource(Res.string.users_action_back))
-                }
-            }
-        }
-
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(AmberDimens.GapMedium),
+    ) {
         when {
             state.isDetailLoading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (showBack) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_arrow_back),
+                            contentDescription = stringResource(Res.string.users_action_back),
+                            modifier = Modifier.size(AmberDimens.ListIcon),
+                        )
+                    }
+                }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
 
             state.detailError && state.selectedAccount == null -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (showBack) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_arrow_back),
+                            contentDescription = stringResource(Res.string.users_action_back),
+                            modifier = Modifier.size(AmberDimens.ListIcon),
+                        )
+                    }
+                }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(AmberDimens.GapMedium),
@@ -904,133 +1285,166 @@ private fun GlobalUserDetailPane(
                 val account = state.selectedAccount
                 val isSelf = account.userId == state.currentUserId
 
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = AmberDimens.ScreenMargin, vertical = AmberDimens.GapSmall),
-                    verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                Surface(
+                    shape = RoundedCornerShape(AmberCorners.Large),
+                    color =
+                        if (showBack) {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
                 ) {
-                    Text(
-                        text = account.email,
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
-                        verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
-                    ) {
-                        if (account.isFrozen) {
-                            StatusPillBadge(
-                                text = stringResource(Res.string.users_badge_frozen),
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                            )
+                    Box(modifier = Modifier.fillMaxWidth().padding(AmberDimens.UsersCardPadding)) {
+                        if (showBack) {
+                            IconButton(
+                                onClick = onBack,
+                                modifier = Modifier.align(Alignment.TopStart),
+                            ) {
+                                Icon(
+                                    painter = painterResource(Res.drawable.ic_arrow_back),
+                                    contentDescription = stringResource(Res.string.users_action_back),
+                                    modifier = Modifier.size(AmberDimens.ListIcon),
+                                )
+                            }
                         }
-                        if (account.isPendingFirstLogin) {
-                            StatusPillBadge(
-                                text = stringResource(Res.string.users_badge_pending_login),
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                        }
-                        account.globalPermissions.forEach { perm ->
-                            StatusPillBadge(
-                                text = stringResource(perm.labelRes()),
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
-                    }
-
-                    Text(
-                        text =
-                            account.lastLoginAt?.let {
-                                stringResource(Res.string.users_label_last_login, it.toString())
-                            } ?: stringResource(Res.string.users_label_never_logged_in),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    if (state.canManageGlobalUsers) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
-                            verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                        Column(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = if (showBack) 48.dp else 0.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
                         ) {
-                            AmberOutlinedButton(
-                                text = stringResource(Res.string.users_action_edit),
-                                onClick = onOpenEditAccount,
-                                enabled = !state.isMutating,
+                            Text(
+                                text = account.email,
+                                style = MaterialTheme.typography.titleLarge,
+                                textAlign = TextAlign.Center,
                             )
-                            if (account.isPendingFirstLogin && !account.isFrozen) {
-                                AmberOutlinedButton(
-                                    text = stringResource(Res.string.users_action_resend_credentials),
-                                    onClick = { onResendCredentials(account.userId) },
-                                    enabled = !state.isMutating,
+                            if (!account.adminNote.isNullOrBlank()) {
+                                Text(
+                                    text = account.adminNote,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
                                 )
                             }
-                            if (account.isFrozen) {
-                                AmberButton(
-                                    text = stringResource(Res.string.users_action_unfreeze),
-                                    onClick = { onUnfreezeAccount(account.userId) },
-                                    enabled = !state.isMutating,
-                                )
-                            } else if (!isSelf) {
-                                AmberOutlinedButton(
-                                    text = stringResource(Res.string.users_action_freeze),
-                                    onClick = onOpenFreezeDialog,
-                                    enabled = !state.isMutating,
-                                )
+                            Text(
+                                text =
+                                    account.lastLoginAt?.let {
+                                        stringResource(
+                                            Res.string.users_label_last_login,
+                                            formatShortInstantDate(it),
+                                        )
+                                    } ?: stringResource(Res.string.users_label_never_logged_in),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.height(AmberDimens.UsersGapTiny))
+                            AccountStatusBadges(
+                                isFrozen = account.isFrozen,
+                                isPendingFirstLogin = account.isPendingFirstLogin,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            )
+                            if (account.globalPermissions.isNotEmpty()) {
+                                FlowRow(
+                                    horizontalArrangement =
+                                        Arrangement.spacedBy(
+                                            AmberDimens.UsersGapTiny,
+                                            Alignment.CenterHorizontally,
+                                        ),
+                                    verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                                ) {
+                                    account.globalPermissions.sortedBy { it.ordinal }.forEach { perm ->
+                                        PermissionTagChip(
+                                            text = stringResource(perm.labelRes()),
+                                            isLarge = true,
+                                        )
+                                    }
+                                }
+                            }
+                            if (state.canManageGlobalUsers) {
+                                Spacer(modifier = Modifier.height(AmberDimens.UsersGapTiny))
+                                FlowRow(
+                                    horizontalArrangement =
+                                        Arrangement.spacedBy(
+                                            AmberDimens.GapSmall,
+                                            Alignment.CenterHorizontally,
+                                        ),
+                                    verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                                ) {
+                                    AmberOutlinedButton(
+                                        text = stringResource(Res.string.users_action_edit),
+                                        onClick = onOpenEditAccount,
+                                        enabled = !state.isMutating,
+                                    )
+                                    if (account.isPendingFirstLogin && !account.isFrozen) {
+                                        AmberOutlinedButton(
+                                            text = stringResource(Res.string.users_action_resend_credentials),
+                                            onClick = { onResendCredentials(account.userId) },
+                                            enabled = !state.isMutating,
+                                        )
+                                    }
+                                    if (account.isFrozen) {
+                                        AmberButton(
+                                            text = stringResource(Res.string.users_action_unfreeze),
+                                            onClick = { onUnfreezeAccount(account.userId) },
+                                            enabled = !state.isMutating,
+                                        )
+                                    } else if (!isSelf) {
+                                        AmberOutlinedButton(
+                                            text = stringResource(Res.string.users_action_freeze),
+                                            onClick = onOpenFreezeDialog,
+                                            enabled = !state.isMutating,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
 
-                PrimaryTabRow(selectedTabIndex = state.detailTab.ordinal) {
-                    Tab(
-                        selected = state.detailTab == GlobalDetailTab.ACCOUNT_COMPANIES,
-                        onClick = { onDetailTabSelected(GlobalDetailTab.ACCOUNT_COMPANIES) },
-                        text = { Text(stringResource(Res.string.users_tab_account_companies)) },
-                    )
-                    Tab(
-                        selected = state.detailTab == GlobalDetailTab.SUPPORT_GRANTS,
-                        onClick = { onDetailTabSelected(GlobalDetailTab.SUPPORT_GRANTS) },
-                        text = { Text(stringResource(Res.string.users_tab_support_grants)) },
-                    )
-                    Tab(
-                        selected = state.detailTab == GlobalDetailTab.HISTORY,
-                        onClick = { onDetailTabSelected(GlobalDetailTab.HISTORY) },
-                        text = { Text(stringResource(Res.string.users_tab_history)) },
-                    )
-                }
+                DetailSegmentedPillBar(
+                    items =
+                        listOf(
+                            GlobalDetailTab.ACCOUNT_COMPANIES to Res.string.users_tab_companies_short,
+                            GlobalDetailTab.SUPPORT_GRANTS to Res.string.users_tab_grants_short,
+                            GlobalDetailTab.HISTORY to Res.string.users_tab_history,
+                        ),
+                    selected = state.detailTab,
+                    onSelect = onDetailTabSelected,
+                )
 
-                when (state.detailTab) {
-                    GlobalDetailTab.ACCOUNT_COMPANIES -> {
-                        GlobalAccountCompaniesTab(
-                            account = account,
-                            canManage = state.canManageGlobalUsers,
-                            isMutating = state.isMutating,
-                            onAddMembership = onOpenAddMembership,
-                            onEditMembership = onOpenEditMembership,
-                            onTransferMembership = onOpenTransferMembership,
-                            onSuspendMembership = onSuspendMembership,
-                            onResumeMembership = onResumeMembership,
-                            onRemoveMembership = onRequestRemoveMembership,
-                        )
-                    }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    when (state.detailTab) {
+                        GlobalDetailTab.ACCOUNT_COMPANIES -> {
+                            GlobalAccountCompaniesTab(
+                                account = account,
+                                canManage = state.canManageGlobalUsers,
+                                isMutating = state.isMutating,
+                                onAddMembership = onOpenAddMembership,
+                                onEditMembership = onOpenEditMembership,
+                                onTransferMembership = onOpenTransferMembership,
+                                onSuspendMembership = onSuspendMembership,
+                                onResumeMembership = onResumeMembership,
+                                onRemoveMembership = onRequestRemoveMembership,
+                            )
+                        }
 
-                    GlobalDetailTab.SUPPORT_GRANTS -> {
-                        GlobalSupportGrantsTab(
-                            grants = account.supportGrants,
-                            canManage = state.canManageGlobalUsers,
-                            isMutating = state.isMutating,
-                            onCreateGrant = onOpenCreateSupportGrant,
-                            onEditGrant = onOpenEditSupportGrant,
-                            onRevokeGrant = onRequestRevokeSupportGrant,
-                        )
-                    }
+                        GlobalDetailTab.SUPPORT_GRANTS -> {
+                            GlobalSupportGrantsTab(
+                                grants = account.supportGrants,
+                                canManage = state.canManageGlobalUsers,
+                                isMutating = state.isMutating,
+                                onCreateGrant = onOpenCreateSupportGrant,
+                                onEditGrant = onOpenEditSupportGrant,
+                                onRevokeGrant = onRequestRevokeSupportGrant,
+                            )
+                        }
 
-                    GlobalDetailTab.HISTORY -> {
-                        GlobalHistoryTab(state = state)
+                        GlobalDetailTab.HISTORY -> {
+                            GlobalHistoryTab(state = state)
+                        }
                     }
                 }
             }
@@ -1052,52 +1466,37 @@ private fun GlobalAccountCompaniesTab(
     onRemoveMembership: (GlobalMembershipItem) -> Unit,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(AmberDimens.ScreenMargin),
-        verticalArrangement = Arrangement.spacedBy(AmberDimens.GapMedium),
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
     ) {
-        if (!account.adminNote.isNullOrBlank()) {
-            item(key = "admin_note") {
-                Column(verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny)) {
-                    Text(
-                        text = stringResource(Res.string.users_field_admin_note),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(
-                        text = account.adminNote,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-        }
-
         account.restriction?.let { restriction ->
             item(key = "restriction_info") {
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .background(
-                                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-                                RoundedCornerShape(AmberCorners.Medium),
-                            ).padding(AmberDimens.UsersCardPadding),
-                    verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                Surface(
+                    shape = RoundedCornerShape(AmberCorners.Large),
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
+                    border = BorderStroke(AmberDimens.OutlinedBorderWidth, MaterialTheme.colorScheme.error),
                 ) {
-                    Text(
-                        text = stringResource(restriction.type.labelRes()),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    restriction.reason?.let {
-                        Text(text = it, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    restriction.untilAt?.let {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(AmberDimens.UsersCardPadding),
+                        verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                    ) {
                         Text(
-                            text = stringResource(Res.string.users_badge_until, it.toString()),
-                            style = MaterialTheme.typography.bodySmall,
+                            text = stringResource(restriction.type.labelRes()),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.error,
                         )
-                    }
-                    restriction.supportContact?.let {
-                        Text(text = it, style = MaterialTheme.typography.bodySmall)
+                        restriction.reason?.let {
+                            Text(text = it, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        restriction.untilAt?.let {
+                            Text(
+                                text = stringResource(Res.string.users_badge_until, formatShortInstantDate(it)),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        restriction.supportContact?.let {
+                            Text(text = it, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
@@ -1123,110 +1522,109 @@ private fun GlobalAccountCompaniesTab(
             }
         } else {
             items(items = account.memberships, key = { it.companyId }) { membership ->
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .background(
-                                MaterialTheme.colorScheme.surfaceContainerLow,
-                                RoundedCornerShape(AmberCorners.Medium),
-                            ).padding(AmberDimens.UsersCardPadding),
-                    verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                Surface(
+                    shape = RoundedCornerShape(AmberCorners.Large),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = membership.companyName,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        MembershipStateBadge(state = membership.effectiveState)
-                    }
-                    Text(
-                        text = membership.fullName,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    if (!membership.position.isNullOrBlank()) {
-                        Text(
-                            text = membership.position,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
-                        verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
-                    ) {
-                        StatusPillBadge(
-                            text =
-                                if (membership.expiresAt == null) {
-                                    stringResource(Res.string.users_badge_permanent)
-                                } else {
-                                    stringResource(
-                                        Res.string.users_badge_until,
-                                        MembershipDateCodec.format(membership.expiresAt),
-                                    )
-                                },
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = stringResource(Res.string.users_label_timezone, membership.businessTimezone),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Text(
-                        text = stringResource(Res.string.users_label_permissions),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(AmberDimens.UsersCardPadding),
                         verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
                     ) {
-                        membership.tenantPermissions.sortedBy { it.ordinal }.forEach { perm ->
-                            PermissionTagChip(
-                                text = stringResource(perm.labelRes()),
-                                isLarge = true,
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = membership.companyName,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            MembershipStateBadge(state = membership.effectiveState)
+                        }
+                        Text(
+                            text = membership.fullName,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (!membership.position.isNullOrBlank()) {
+                            Text(
+                                text = membership.position,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    }
-                    if (canManage) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                            verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                        ) {
+                            StatusPillBadge(
+                                text =
+                                    if (membership.expiresAt == null) {
+                                        stringResource(Res.string.users_badge_permanent)
+                                    } else {
+                                        stringResource(
+                                            Res.string.users_badge_until,
+                                            MembershipDateCodec.formatDisplay(membership.expiresAt),
+                                        )
+                                    },
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(Res.string.users_label_timezone, membership.businessTimezone),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(
+                            text = stringResource(Res.string.users_label_permissions),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
                             verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
                         ) {
-                            AmberOutlinedButton(
-                                text = stringResource(Res.string.users_action_edit),
-                                onClick = { onEditMembership(membership) },
-                                enabled = !isMutating,
-                            )
-                            AmberOutlinedButton(
-                                text = stringResource(Res.string.users_action_transfer_email),
-                                onClick = { onTransferMembership(membership) },
-                                enabled = !isMutating,
-                            )
-                            if (membership.manualState == MembershipManualState.SUSPENDED) {
+                            membership.tenantPermissions.sortedBy { it.ordinal }.forEach { perm ->
+                                PermissionTagChip(
+                                    text = stringResource(perm.labelRes()),
+                                    isLarge = true,
+                                )
+                            }
+                        }
+                        if (canManage) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                                verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                            ) {
                                 AmberOutlinedButton(
-                                    text = stringResource(Res.string.users_action_resume),
-                                    onClick = { onResumeMembership(membership) },
+                                    text = stringResource(Res.string.users_action_edit),
+                                    onClick = { onEditMembership(membership) },
                                     enabled = !isMutating,
                                 )
-                            } else if (membership.manualState == MembershipManualState.ACTIVE) {
                                 AmberOutlinedButton(
-                                    text = stringResource(Res.string.users_action_suspend),
-                                    onClick = { onSuspendMembership(membership) },
+                                    text = stringResource(Res.string.users_action_transfer_email),
+                                    onClick = { onTransferMembership(membership) },
+                                    enabled = !isMutating,
+                                )
+                                if (membership.manualState == MembershipManualState.SUSPENDED) {
+                                    AmberOutlinedButton(
+                                        text = stringResource(Res.string.users_action_resume),
+                                        onClick = { onResumeMembership(membership) },
+                                        enabled = !isMutating,
+                                    )
+                                } else if (membership.manualState == MembershipManualState.ACTIVE) {
+                                    AmberOutlinedButton(
+                                        text = stringResource(Res.string.users_action_suspend),
+                                        onClick = { onSuspendMembership(membership) },
+                                        enabled = !isMutating,
+                                    )
+                                }
+                                AmberOutlinedButton(
+                                    text = stringResource(Res.string.users_action_remove),
+                                    onClick = { onRemoveMembership(membership) },
                                     enabled = !isMutating,
                                 )
                             }
-                            AmberOutlinedButton(
-                                text = stringResource(Res.string.users_action_remove),
-                                onClick = { onRemoveMembership(membership) },
-                                enabled = !isMutating,
-                            )
                         }
                     }
                 }
@@ -1246,8 +1644,8 @@ private fun GlobalSupportGrantsTab(
     onRevokeGrant: (GlobalSupportGrantItem) -> Unit,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(AmberDimens.ScreenMargin),
-        verticalArrangement = Arrangement.spacedBy(AmberDimens.GapMedium),
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
     ) {
         if (canManage) {
             item(key = "issue_grant_btn") {
@@ -1269,103 +1667,104 @@ private fun GlobalSupportGrantsTab(
             }
         } else {
             items(items = grants, key = { it.grantId }) { grant ->
-                Column(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .background(
-                                MaterialTheme.colorScheme.surfaceContainerLow,
-                                RoundedCornerShape(AmberCorners.Medium),
-                            ).padding(AmberDimens.UsersCardPadding),
-                    verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                Surface(
+                    shape = RoundedCornerShape(AmberCorners.Large),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = grant.companyName,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        StatusPillBadge(
-                            text = grant.status.name,
-                            containerColor =
-                                if (grant.status == SupportGrantStatus.ACTIVE) {
-                                    MaterialTheme.colorScheme.tertiaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHighest
-                                },
-                            contentColor =
-                                if (grant.status == SupportGrantStatus.ACTIVE) {
-                                    MaterialTheme.colorScheme.onTertiaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                        )
-                    }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(AmberDimens.UsersCardPadding),
                         verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
                     ) {
-                        StatusPillBadge(
-                            text = grant.mode.name,
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                        StatusPillBadge(
-                            text =
-                                if (grant.isPermanent) {
-                                    stringResource(Res.string.users_badge_permanent)
-                                } else {
-                                    stringResource(Res.string.users_badge_until, grant.expiresAt.toString())
-                                },
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (grant.allowBillingOverride) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = grant.companyName,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                            )
                             StatusPillBadge(
-                                text = stringResource(Res.string.users_badge_billing_override),
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                text = grant.status.name,
+                                containerColor =
+                                    if (grant.status == SupportGrantStatus.ACTIVE) {
+                                        MaterialTheme.colorScheme.tertiaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHighest
+                                    },
+                                contentColor =
+                                    if (grant.status == SupportGrantStatus.ACTIVE) {
+                                        MaterialTheme.colorScheme.onTertiaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                             )
                         }
-                    }
-                    if (!grant.ticketReference.isNullOrBlank()) {
-                        Text(
-                            text = grant.ticketReference,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
-                        verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
-                    ) {
-                        grant.supportPermissions.forEach { perm ->
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                            verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                        ) {
                             StatusPillBadge(
-                                text = stringResource(perm.labelRes()),
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                text = grant.mode.name,
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                            StatusPillBadge(
+                                text =
+                                    if (grant.isPermanent) {
+                                        stringResource(Res.string.users_badge_permanent)
+                                    } else {
+                                        stringResource(
+                                            Res.string.users_badge_until,
+                                            grant.expiresAt?.let(::formatShortInstantDate).orEmpty(),
+                                        )
+                                    },
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (grant.allowBillingOverride) {
+                                StatusPillBadge(
+                                    text = stringResource(Res.string.users_badge_billing_override),
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            }
+                        }
+                        if (!grant.ticketReference.isNullOrBlank()) {
+                            Text(
+                                text = grant.ticketReference,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    }
-                    if (canManage && grant.status == SupportGrantStatus.ACTIVE) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
                             verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
                         ) {
-                            AmberOutlinedButton(
-                                text = stringResource(Res.string.users_action_edit_grant),
-                                onClick = { onEditGrant(grant) },
-                                enabled = !isMutating,
-                            )
-                            AmberOutlinedButton(
-                                text = stringResource(Res.string.users_action_revoke_grant),
-                                onClick = { onRevokeGrant(grant) },
-                                enabled = !isMutating,
-                            )
+                            grant.supportPermissions.sortedBy { it.ordinal }.forEach { perm ->
+                                PermissionTagChip(
+                                    text = stringResource(perm.labelRes()),
+                                    isLarge = true,
+                                )
+                            }
+                        }
+                        if (canManage && grant.status == SupportGrantStatus.ACTIVE) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                                verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+                            ) {
+                                AmberOutlinedButton(
+                                    text = stringResource(Res.string.users_action_edit_grant),
+                                    onClick = { onEditGrant(grant) },
+                                    enabled = !isMutating,
+                                )
+                                AmberOutlinedButton(
+                                    text = stringResource(Res.string.users_action_revoke_grant),
+                                    onClick = { onRevokeGrant(grant) },
+                                    enabled = !isMutating,
+                                )
+                            }
                         }
                     }
                 }
@@ -1405,7 +1804,7 @@ private fun GlobalHistoryTab(state: GlobalUsersState) {
 
         else -> {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(AmberDimens.ScreenMargin),
+                modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
             ) {
                 items(items = state.historyEvents, key = { it.eventId }) { event ->

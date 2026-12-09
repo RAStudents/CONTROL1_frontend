@@ -342,20 +342,20 @@
     <string name="devices_error_generic">Не удалось выполнить операцию</string>
 
     <!-- Users & Navigation -->
-    <string name="nav_item_company_users">Пользователи</string>
-    <string name="nav_item_global_users">Все пользователи</string>
+    <string name="nav_item_company_users">Сотрудники</string>
+    <string name="nav_item_global_users">Пользователи</string>
     <string name="nav_item_companies_dashboard">Компании</string>
-    <string name="company_switcher_global_users">Все пользователи (Вендор)</string>
+    <string name="company_switcher_global_users">Пользователи (Вендор)</string>
 
-    <string name="users_company_title">Пользователи компании</string>
-    <string name="users_global_title">Все пользователи</string>
+    <string name="users_company_title">Сотрудники</string>
+    <string name="users_global_title">Пользователи</string>
     <string name="users_tab_members">Сотрудники</string>
     <string name="users_tab_support_grants">Инженерный доступ</string>
     <string name="users_tab_account_companies">Аккаунт и компании</string>
     <string name="users_tab_history">История</string>
     <string name="users_tab_profile">Профиль</string>
 
-    <string name="users_action_add_member">Добавить пользователя</string>
+    <string name="users_action_add_member">Добавить сотрудника</string>
     <string name="users_action_create_account">Создать аккаунт</string>
     <string name="users_action_edit">Редактировать</string>
     <string name="users_action_save">Сохранить</string>
@@ -434,12 +434,12 @@
     <string name="users_field_company">Компания</string>
     <string name="users_field_ticket_ref">Номер тикета</string>
     <string name="users_field_grant_permanent">Бессрочный SupportGrant</string>
-    <string name="users_field_grant_expires_iso">Действует до (ISO-8601 UTC, напр. 2026-12-31T23:59:00Z)</string>
+    <string name="users_field_grant_expires_iso">Действует до (ДД.ММ.ГГГГ)</string>
     <string name="users_field_billing_override">Разрешить обход биллинга</string>
     <string name="users_hint_billing_override_requires_companies_manage">Требуется право COMPANIES_MANAGE</string>
     <string name="users_field_freeze_cause">Причина блокировки</string>
     <string name="users_field_freeze_reason">Комментарий (обязательно)</string>
-    <string name="users_field_freeze_until">Действует до (опционально ISO-8601)</string>
+    <string name="users_field_freeze_until">Действует до (ДД.ММ.ГГГГ, опционально)</string>
     <string name="users_field_freeze_contact">Контакт поддержки (опционально)</string>
     <string name="users_field_initial_membership">Сразу добавить членство в компании</string>
     <string name="users_label_timezone">Часовой пояс компании: %1$s</string>
@@ -462,8 +462,8 @@
     <string name="users_empty_grants">Нет активных SupportGrant в компании</string>
     <string name="users_empty_global">Аккаунты не найдены</string>
     <string name="users_empty_filtered">По заданным фильтрам ничего не найдено</string>
-    <string name="users_empty_history">События управления пользователем отсутствуют</string>
-    <string name="users_select_member_hint">Выберите пользователя для просмотра карточки</string>
+    <string name="users_empty_history">События управления сотрудником отсутствуют</string>
+    <string name="users_select_member_hint">Выберите сотрудника для просмотра карточки</string>
 
     <string name="users_notice_created_new">Создан новый аккаунт и добавлен в компанию</string>
     <string name="users_notice_attached_existing">Существующий аккаунт добавлен в компанию</string>
@@ -478,11 +478,11 @@
     <string name="users_notice_grant_revoked">SupportGrant отозван</string>
     <string name="users_notice_credentials_resent">Учётные данные отправлены повторно</string>
 
-    <string name="users_error_load">Не удалось загрузить пользователей</string>
-    <string name="users_error_already_in_company">Пользователь уже состоит в этой компании</string>
+    <string name="users_error_load">Не удалось загрузить сотрудников</string>
+    <string name="users_error_already_in_company">Сотрудник уже состоит в этой компании</string>
     <string name="users_error_account_frozen">Аккаунт глобально заморожен</string>
     <string name="users_error_state_conflict">Операция нарушает инвариант последнего администратора или состояния</string>
-    <string name="users_error_grant_exists">Для этой пары пользователь и компания уже существует активный SupportGrant</string>
+    <string name="users_error_grant_exists">Для этого сотрудника и компании уже существует активный SupportGrant</string>
     <string name="users_error_self_modification">Самоизменение запрещено для этой операции</string>
     <string name="users_error_privilege_escalation">Нельзя выдать права, которых нет у вас</string>
     <string name="users_error_permission_denied">Недостаточно прав для выполнения операции</string>
@@ -501,11 +501,11 @@
     <string name="perm_dictionaries_read">Просмотр справочников</string>
     <string name="perm_dictionaries_manage">Управление справочниками</string>
     <string name="perm_audit_read">Просмотр аудита</string>
-    <string name="perm_users_read">Просмотр пользователей</string>
-    <string name="perm_users_manage">Управление пользователями</string>
+    <string name="perm_users_read">Просмотр сотрудников</string>
+    <string name="perm_users_manage">Управление сотрудниками</string>
     <string name="perm_global_companies_monitor">Мониторинг компаний</string>
     <string name="perm_global_companies_manage">Управление компаниями</string>
-    <string name="perm_global_users_manage">Управление всеми пользователями</string>
+    <string name="perm_global_users_manage">Управление пользователями</string>
     <string name="perm_support_diagnostics">Диагностика устройств</string>
     <string name="perm_support_restart">Перезапуск устройств</string>
     <string name="perm_support_token_rotate">Ротация токена устройства</string>
@@ -533,8 +533,8 @@
     <string name="users_action_transfer_email_short">Передать на другой Email</string>
     <string name="users_label_no_permissions">Права не назначены</string>
 
-    <string name="users_form_add_title">Добавление участника</string>
-    <string name="users_form_edit_title">Редактирование участника</string>
+    <string name="users_form_add_title">Добавление сотрудника</string>
+    <string name="users_form_edit_title">Редактирование сотрудника</string>
     <string name="users_label_term_section">Срок действия</string>
     <string name="users_field_permanent_short">Бессрочно</string>
     <string name="users_field_expires_display">Действует до</string>
@@ -563,11 +563,13 @@
 
     <string name="users_companies_loading">Загрузка списка компаний...</string>
     <string name="users_companies_empty">Нет доступных компаний</string>
+    <string name="users_companies_search_placeholder">Поиск компании...</string>
+    <string name="users_companies_search_empty">Компании не найдены</string>
     <string name="users_companies_error">Не удалось загрузить список компаний</string>
     <string name="users_companies_degraded_hint">Показаны только ваши компании (нет права COMPANIES_MONITOR)</string>
     <string name="users_label_timezone_selected_company">Часовой пояс определяется выбранной компанией</string>
     <string name="users_hint_global_perm_locked">Глобальные права вне вашей роли заблокированы</string>
-    <string name="users_notice_user_not_found">Пользователь не найден</string>
+    <string name="users_notice_user_not_found">Сотрудник не найден</string>
     <string name="users_error_transfer_suspended">Нельзя передать приостановленное членство</string>
     <string name="users_table_col_status">Статус</string>
     <string name="users_badge_status_active">Активен</string>

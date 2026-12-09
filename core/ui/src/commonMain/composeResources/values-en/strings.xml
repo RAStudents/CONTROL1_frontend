@@ -342,20 +342,20 @@
     <string name="devices_error_generic">Operation failed</string>
 
     <!-- Users & Navigation -->
-    <string name="nav_item_company_users">Users</string>
-    <string name="nav_item_global_users">All users</string>
+    <string name="nav_item_company_users">Employees</string>
+    <string name="nav_item_global_users">Users</string>
     <string name="nav_item_companies_dashboard">Companies</string>
-    <string name="company_switcher_global_users">All users (Vendor)</string>
+    <string name="company_switcher_global_users">Users (Vendor)</string>
 
-    <string name="users_company_title">Company users</string>
-    <string name="users_global_title">All users</string>
-    <string name="users_tab_members">Members</string>
+    <string name="users_company_title">Employees</string>
+    <string name="users_global_title">Users</string>
+    <string name="users_tab_members">Employees</string>
     <string name="users_tab_support_grants">Support access</string>
     <string name="users_tab_account_companies">Account &amp; Companies</string>
     <string name="users_tab_history">History</string>
     <string name="users_tab_profile">Profile</string>
 
-    <string name="users_action_add_member">Add user</string>
+    <string name="users_action_add_member">Add employee</string>
     <string name="users_action_create_account">Create account</string>
     <string name="users_action_edit">Edit</string>
     <string name="users_action_save">Save</string>
@@ -434,12 +434,12 @@
     <string name="users_field_company">Company</string>
     <string name="users_field_ticket_ref">Ticket reference</string>
     <string name="users_field_grant_permanent">Permanent SupportGrant</string>
-    <string name="users_field_grant_expires_iso">Expires at (ISO-8601 UTC, e.g. 2026-12-31T23:59:00Z)</string>
+    <string name="users_field_grant_expires_iso">Active until (DD.MM.YYYY)</string>
     <string name="users_field_billing_override">Allow billing override</string>
     <string name="users_hint_billing_override_requires_companies_manage">Requires COMPANIES_MANAGE permission</string>
     <string name="users_field_freeze_cause">Freeze cause</string>
     <string name="users_field_freeze_reason">Reason (required)</string>
-    <string name="users_field_freeze_until">Until (optional ISO-8601)</string>
+    <string name="users_field_freeze_until">Active until (DD.MM.YYYY, optional)</string>
     <string name="users_field_freeze_contact">Support contact (optional)</string>
     <string name="users_field_initial_membership">Also add initial company membership</string>
     <string name="users_label_timezone">Company timezone: %1$s</string>
@@ -458,12 +458,12 @@
     <string name="users_confirm_revoke_grant_title">Revoke SupportGrant?</string>
     <string name="users_warning_other_origins_preserved">This operation changes only direct membership. Other active access sources (SupportGrant or Vendor Global) will NOT be revoked.</string>
 
-    <string name="users_empty_company">No company members yet</string>
+    <string name="users_empty_company">No employees yet</string>
     <string name="users_empty_grants">No active SupportGrants in this company</string>
     <string name="users_empty_global">No accounts found</string>
-    <string name="users_empty_filtered">No users match the selected filters</string>
+    <string name="users_empty_filtered">No employees match the selected filters</string>
     <string name="users_empty_history">No management history events</string>
-    <string name="users_select_member_hint">Select a user to view details</string>
+    <string name="users_select_member_hint">Select an employee to view details</string>
 
     <string name="users_notice_created_new">New account created and added to company</string>
     <string name="users_notice_attached_existing">Existing account attached to company</string>
@@ -478,11 +478,11 @@
     <string name="users_notice_grant_revoked">SupportGrant revoked</string>
     <string name="users_notice_credentials_resent">Credentials resent</string>
 
-    <string name="users_error_load">Failed to load users</string>
-    <string name="users_error_already_in_company">User already has a membership in this company</string>
+    <string name="users_error_load">Failed to load employees</string>
+    <string name="users_error_already_in_company">Employee already has a membership in this company</string>
     <string name="users_error_account_frozen">Account is globally frozen</string>
     <string name="users_error_state_conflict">Operation violates administrator or state invariant</string>
-    <string name="users_error_grant_exists">An active SupportGrant already exists for this user and company</string>
+    <string name="users_error_grant_exists">An active SupportGrant already exists for this employee and company</string>
     <string name="users_error_self_modification">Self-modification is forbidden for this action</string>
     <string name="users_error_privilege_escalation">Cannot grant permissions you do not possess</string>
     <string name="users_error_permission_denied">Insufficient permissions for this operation</string>
@@ -501,11 +501,11 @@
     <string name="perm_dictionaries_read">View dictionaries</string>
     <string name="perm_dictionaries_manage">Manage dictionaries</string>
     <string name="perm_audit_read">View audit log</string>
-    <string name="perm_users_read">View company users</string>
-    <string name="perm_users_manage">Manage company users</string>
+    <string name="perm_users_read">View employees</string>
+    <string name="perm_users_manage">Manage employees</string>
     <string name="perm_global_companies_monitor">Monitor companies</string>
     <string name="perm_global_companies_manage">Manage companies</string>
-    <string name="perm_global_users_manage">Manage global users</string>
+    <string name="perm_global_users_manage">Manage users</string>
     <string name="perm_support_diagnostics">Device diagnostics</string>
     <string name="perm_support_restart">Restart device</string>
     <string name="perm_support_token_rotate">Rotate device token</string>
@@ -533,8 +533,8 @@
     <string name="users_action_transfer_email_short">Transfer to another Email</string>
     <string name="users_label_no_permissions">No permissions assigned</string>
 
-    <string name="users_form_add_title">Add member</string>
-    <string name="users_form_edit_title">Edit member</string>
+    <string name="users_form_add_title">Add employee</string>
+    <string name="users_form_edit_title">Edit employee</string>
     <string name="users_label_term_section">Term</string>
     <string name="users_field_permanent_short">Permanent</string>
     <string name="users_field_expires_display">Active until</string>
@@ -563,11 +563,13 @@
 
     <string name="users_companies_loading">Loading companies...</string>
     <string name="users_companies_empty">No companies available</string>
+    <string name="users_companies_search_placeholder">Search company...</string>
+    <string name="users_companies_search_empty">No matching companies</string>
     <string name="users_companies_error">Failed to load companies</string>
     <string name="users_companies_degraded_hint">Showing only your member companies (COMPANIES_MONITOR is absent)</string>
     <string name="users_label_timezone_selected_company">Timezone follows the selected company</string>
     <string name="users_hint_global_perm_locked">Global permissions outside your own role remain locked</string>
-    <string name="users_notice_user_not_found">User not found</string>
+    <string name="users_notice_user_not_found">Employee not found</string>
     <string name="users_error_transfer_suspended">Cannot transfer a suspended membership</string>
     <string name="users_table_col_status">Status</string>
     <string name="users_badge_status_active">Active</string>

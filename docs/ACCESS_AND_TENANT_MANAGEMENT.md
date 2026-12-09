@@ -89,7 +89,7 @@
 
 Разрешения строго типизированы через sealed-интерфейс [`PermissionKey`](../core/access/src/commonMain/kotlin/studio/acmenra/control/core/access/domain/model/Permission.kt):
 * `PermissionKey.Tenant(val permission: TenantPermission)`: права внутри компании (`EVENTS_READ`, `DEVICES_READ`, `DEVICES_CREATE`, `DEVICES_UPDATE`, `DEVICES_DELETE`, `REPORTS_READ`, `REPORTS_EXPORT`, `DICTIONARIES_READ`, `DICTIONARIES_MANAGE`, `AUDIT_READ`, `USERS_READ`, `USERS_MANAGE`).
-* `PermissionKey.Global(val permission: GlobalPermission)`: глобальные системные права (`COMPANIES_MONITOR`, `COMPANIES_MANAGE`, `GLOBAL_USERS_MANAGE`).
+* `PermissionKey.Global(val permission: GlobalPermission)`: глобальные системные права (`COMPANIES_MONITOR`, `COMPANIES_CREATE`, `COMPANIES_UPDATE`, `COMPANIES_FREEZE`, `GLOBAL_USERS_MANAGE`).
 * `PermissionKey.Support(val permission: SupportPermission)`: права технической поддержки (`DEVICE_DIAGNOSTICS`, `DEVICE_RESTART`, `TOKEN_ROTATE`).
 
 ### 3.2. Источники происхождения прав (`AccessOrigin`)

@@ -30,8 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -48,8 +46,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +63,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
@@ -78,7 +73,7 @@ import studio.acmenra.control.core.access.domain.model.GlobalPermission
 import studio.acmenra.control.core.access.domain.model.RestrictionType
 import studio.acmenra.control.core.access.domain.model.SupportPermission
 import studio.acmenra.control.core.access.domain.model.TenantPermission
-import studio.acmenra.control.core.ui.components.AmberButton
+import studio.acmenra.control.core.ui.components.AmberDatePickerDialog
 import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.ic_calendar
 import studio.acmenra.control.core.ui.generated.resources.ic_check_circle
@@ -94,8 +89,10 @@ import studio.acmenra.control.core.ui.generated.resources.perm_dictionaries_mana
 import studio.acmenra.control.core.ui.generated.resources.perm_dictionaries_read
 import studio.acmenra.control.core.ui.generated.resources.perm_events_read
 import studio.acmenra.control.core.ui.generated.resources.perm_events_review
-import studio.acmenra.control.core.ui.generated.resources.perm_global_companies_manage
+import studio.acmenra.control.core.ui.generated.resources.perm_global_companies_create
+import studio.acmenra.control.core.ui.generated.resources.perm_global_companies_freeze
 import studio.acmenra.control.core.ui.generated.resources.perm_global_companies_monitor
+import studio.acmenra.control.core.ui.generated.resources.perm_global_companies_update
 import studio.acmenra.control.core.ui.generated.resources.perm_global_users_manage
 import studio.acmenra.control.core.ui.generated.resources.perm_reports_export
 import studio.acmenra.control.core.ui.generated.resources.perm_reports_read
@@ -122,6 +119,7 @@ import studio.acmenra.control.core.ui.generated.resources.users_badge_status_sus
 import studio.acmenra.control.core.ui.generated.resources.users_date_picker_title
 import studio.acmenra.control.core.ui.generated.resources.users_error_account_frozen
 import studio.acmenra.control.core.ui.generated.resources.users_error_already_in_company
+import studio.acmenra.control.core.ui.generated.resources.users_error_employee_limit_reached
 import studio.acmenra.control.core.ui.generated.resources.users_error_generic
 import studio.acmenra.control.core.ui.generated.resources.users_error_grant_exists
 import studio.acmenra.control.core.ui.generated.resources.users_error_permission_denied
@@ -176,6 +174,7 @@ internal fun generateUsersIdempotencyKey(): String = Uuid.random().toString()
 internal fun UsersParsedError.toStringResource(): StringResource =
     when (code) {
         UsersErrorCode.ALREADY_IN_COMPANY -> Res.string.users_error_already_in_company
+        UsersErrorCode.EMPLOYEE_LIMIT_REACHED -> Res.string.users_error_employee_limit_reached
         UsersErrorCode.ACCOUNT_FROZEN -> Res.string.users_error_account_frozen
         UsersErrorCode.STATE_CONFLICT -> Res.string.users_error_state_conflict
         UsersErrorCode.SUPPORT_GRANT_ALREADY_EXISTS -> Res.string.users_error_grant_exists
@@ -211,7 +210,9 @@ internal fun TenantPermission.labelRes(): StringResource =
 internal fun GlobalPermission.labelRes(): StringResource =
     when (this) {
         GlobalPermission.COMPANIES_MONITOR -> Res.string.perm_global_companies_monitor
-        GlobalPermission.COMPANIES_MANAGE -> Res.string.perm_global_companies_manage
+        GlobalPermission.COMPANIES_CREATE -> Res.string.perm_global_companies_create
+        GlobalPermission.COMPANIES_UPDATE -> Res.string.perm_global_companies_update
+        GlobalPermission.COMPANIES_FREEZE -> Res.string.perm_global_companies_freeze
         GlobalPermission.GLOBAL_USERS_MANAGE -> Res.string.perm_global_users_manage
     }
 
@@ -1136,54 +1137,6 @@ private fun PermissionSwitchRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun MembershipDatePickerDialog(
-    initialDate: LocalDate?,
-    businessTimezone: String,
-    onDismiss: () -> Unit,
-    onDateSelected: (LocalDate) -> Unit,
-) {
-    val defaultDate = initialDate ?: MembershipDateCodec.todayIn(businessTimezone)
-    val pickerState =
-        rememberDatePickerState(
-            initialSelectedDateMillis = MembershipDateCodec.toUtcEpochMillis(defaultDate),
-        )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            AmberButton(
-                text = stringResource(Res.string.users_action_apply_date),
-                onClick = {
-                    val picked = pickerState.selectedDateMillis?.let(MembershipDateCodec::fromUtcEpochMillis)
-                    if (picked != null) {
-                        onDateSelected(picked)
-                    } else {
-                        onDismiss()
-                    }
-                },
-            )
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.users_action_cancel))
-            }
-        },
-    ) {
-        DatePicker(
-            state = pickerState,
-            showModeToggle = false,
-            title = {
-                Text(
-                    text = stringResource(Res.string.users_date_picker_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = AmberDimens.CardPadding, top = AmberDimens.GapMedium),
-                )
-            },
-        )
-    }
-}
-
 @Composable
 internal fun MembershipFormFields(
     email: String?,
@@ -1205,6 +1158,7 @@ internal fun MembershipFormFields(
     onFieldBlur: (MembershipFormField) -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    termLockedHintRes: StringResource? = null,
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var emailFocused by remember { mutableStateOf(false) }
@@ -1356,13 +1310,23 @@ internal fun MembershipFormFields(
                             },
                 )
             }
+            if (!termEnabled && termLockedHintRes != null) {
+                Text(
+                    text = stringResource(termLockedHintRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 
     if (showDatePicker) {
-        MembershipDatePickerDialog(
+        AmberDatePickerDialog(
             initialDate = MembershipDateCodec.parseOrNull(expiresAtInput),
             businessTimezone = businessTimezone?.takeIf { it.isNotBlank() } ?: "UTC",
+            title = stringResource(Res.string.users_date_picker_title),
+            confirmLabel = stringResource(Res.string.users_action_apply_date),
+            cancelLabel = stringResource(Res.string.users_action_cancel),
             onDismiss = { showDatePicker = false },
             onDateSelected = { pickedDate ->
                 showDatePicker = false

@@ -56,6 +56,17 @@ data class GlobalUserContext(
 ) {
     val hasMultipleCompanies: Boolean
         get() = canBrowseAllCompanies || memberCompanies.size > 1
+
+    val canOpenCompaniesDashboard: Boolean
+        get() =
+            canBrowseAllCompanies ||
+                globalPermissions.any { it in GlobalPermission.COMPANY_DASHBOARD_PERMISSIONS }
+
+    val hasSwitchTargets: Boolean
+        get() =
+            hasMultipleCompanies ||
+                canOpenCompaniesDashboard ||
+                (GlobalPermission.GLOBAL_USERS_MANAGE in globalPermissions && memberCompanies.isNotEmpty())
 }
 
 data class SupportGrantInfo(

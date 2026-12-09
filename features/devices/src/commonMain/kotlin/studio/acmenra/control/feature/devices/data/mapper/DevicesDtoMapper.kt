@@ -43,6 +43,7 @@ object DevicesDtoMapper {
     fun parseStatus(raw: String): DeviceStatus =
         when (raw.uppercase()) {
             "ONLINE_OK" -> DeviceStatus.ONLINE_OK
+            "WARNING" -> DeviceStatus.WARNING
             "ERROR" -> DeviceStatus.ERROR
             else -> DeviceStatus.UNKNOWN
         }

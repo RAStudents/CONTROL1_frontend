@@ -144,7 +144,7 @@ class TenantRouteGuardTest {
                 memberCompanies = emptyList(),
                 defaultCompanyId = null,
                 canBrowseAllCompanies = true,
-                globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE),
+                globalPermissions = setOf(GlobalPermission.COMPANIES_CREATE),
             )
         val decision =
             resolveTenantGuardDecision(
@@ -369,5 +369,64 @@ class TenantRouteGuardTest {
                 requestedCompanyId = null,
             )
         assertEquals(TenantGuardDecision.RedirectToGlobalUsers, decision)
+    }
+
+    @Test
+    fun testBlankRequestedCompanyForContractorRedirectsToCompaniesDashboard() {
+        val contractor =
+            createGlobalContext(
+                memberCompanies = emptyList(),
+                defaultCompanyId = null,
+                canBrowseAllCompanies = false,
+                globalPermissions = setOf(GlobalPermission.COMPANIES_MONITOR),
+            )
+        val decision =
+            resolveTenantGuardDecision(
+                globalState = GlobalAccessState.Ready(contractor),
+                tenantState = TenantContextState.NotSelected,
+                requestedCompanyId = "",
+            )
+        assertEquals(TenantGuardDecision.RedirectToVendorDashboard, decision)
+    }
+
+    @Test
+    fun testSpecificCompanyForContractorProceedsToTenantAuthorization() {
+        val contractor =
+            createGlobalContext(
+                memberCompanies = emptyList(),
+                defaultCompanyId = null,
+                canBrowseAllCompanies = false,
+                globalPermissions = setOf(GlobalPermission.COMPANIES_MONITOR),
+            )
+        val decision =
+            resolveTenantGuardDecision(
+                globalState = GlobalAccessState.Ready(contractor),
+                tenantState = TenantContextState.NotSelected,
+                requestedCompanyId = "comp_remote",
+            )
+        assertEquals(TenantGuardDecision.ShowLoading, decision)
+    }
+
+    @Test
+    fun testResolveCompanyEntryRoutePicksFirstAvailableTabOrNull() {
+        assertEquals(
+            EventsRoute(companyId = "c1"),
+            resolveCompanyEntryRoute(
+                "c1",
+                setOf(TenantPermission.EVENTS_READ, TenantPermission.DEVICES_READ, TenantPermission.USERS_READ),
+            ),
+        )
+        assertEquals(
+            DevicesRoute(companyId = "c1"),
+            resolveCompanyEntryRoute(
+                "c1",
+                setOf(TenantPermission.DEVICES_READ, TenantPermission.USERS_READ),
+            ),
+        )
+        assertEquals(
+            CompanyUsersRoute(companyId = "c1"),
+            resolveCompanyEntryRoute("c1", setOf(TenantPermission.USERS_READ)),
+        )
+        assertEquals(null, resolveCompanyEntryRoute("c1", emptySet()))
     }
 }

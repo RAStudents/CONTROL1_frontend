@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import studio.acmenra.control.core.access.domain.model.GlobalAccessState
 import studio.acmenra.control.core.access.domain.model.GlobalPermission
+import studio.acmenra.control.core.access.domain.model.GlobalPermissionRequirement
 import studio.acmenra.control.core.access.domain.model.GlobalUserContext
 import studio.acmenra.control.core.access.domain.usecase.ObserveGlobalAccessUseCase
 import studio.acmenra.control.core.access.domain.usecase.RefreshGlobalAccessUseCase
@@ -33,12 +34,13 @@ sealed interface VendorGuardDecision {
 
 fun resolveVendorGuardDecision(
     globalState: GlobalAccessState,
-    requiredPermission: GlobalPermission = GlobalPermission.COMPANIES_MANAGE,
+    requiredPermission: GlobalPermissionRequirement =
+        GlobalPermissionRequirement.AnyOf(GlobalPermission.COMPANY_DASHBOARD_PERMISSIONS),
 ): VendorGuardDecision =
     when (globalState) {
         is GlobalAccessState.Idle, is GlobalAccessState.InitialLoading -> VendorGuardDecision.ShowLoading
         is GlobalAccessState.Ready ->
-            if (requiredPermission in globalState.context.globalPermissions) {
+            if (requiredPermission.isSatisfiedBy(globalState.context.globalPermissions)) {
                 VendorGuardDecision.RenderContent(globalState.context)
             } else {
                 VendorGuardDecision.AccessDenied
@@ -51,7 +53,8 @@ fun resolveVendorGuardDecision(
 fun VendorRouteGuard(
     onAccessDenied: () -> Unit,
     modifier: Modifier = Modifier,
-    requiredPermission: GlobalPermission = GlobalPermission.COMPANIES_MANAGE,
+    requiredPermission: GlobalPermissionRequirement =
+        GlobalPermissionRequirement.AnyOf(GlobalPermission.COMPANY_DASHBOARD_PERMISSIONS),
     observeGlobalAccessUseCase: ObserveGlobalAccessUseCase = koinInject(),
     refreshGlobalAccessUseCase: RefreshGlobalAccessUseCase = koinInject(),
     sessionManager: SessionManager = koinInject(),

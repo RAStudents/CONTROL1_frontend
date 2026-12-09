@@ -4,6 +4,7 @@ import kotlinx.datetime.LocalDate
 import studio.acmenra.control.core.access.domain.model.AccessOrigin
 import studio.acmenra.control.core.access.domain.model.RestrictionType
 import studio.acmenra.control.core.access.domain.model.TenantPermission
+import studio.acmenra.control.core.ui.time.CalendarDateValidationResult
 import studio.acmenra.control.feature.users.domain.model.AccountFreezeCatalog
 import studio.acmenra.control.feature.users.domain.model.AccountStatus
 import studio.acmenra.control.feature.users.domain.model.CompanyMemberItem
@@ -11,7 +12,6 @@ import studio.acmenra.control.feature.users.domain.model.CompanyRoleFilter
 import studio.acmenra.control.feature.users.domain.model.CompanyStateFilter
 import studio.acmenra.control.feature.users.domain.model.CompanyUsersFilter
 import studio.acmenra.control.feature.users.domain.model.CompanyUsersFilterEngine
-import studio.acmenra.control.feature.users.domain.model.DateValidationResult
 import studio.acmenra.control.feature.users.domain.model.DerivedMembershipState
 import studio.acmenra.control.feature.users.domain.model.FirstLoginFilter
 import studio.acmenra.control.feature.users.domain.model.MembershipDateCodec
@@ -105,11 +105,11 @@ class UsersDomainModelsTest {
 
         // Validation rules: empty, format, past, unchanged expired
         assertEquals(
-            DateValidationResult.Empty,
+            CalendarDateValidationResult.Empty,
             MembershipDateCodec.validateEditableDate("", false, "Europe/Moscow", null, isEdit = false, now = instant),
         )
         assertEquals(
-            DateValidationResult.InvalidFormat,
+            CalendarDateValidationResult.InvalidFormat,
             MembershipDateCodec.validateEditableDate(
                 "31.02.2026",
                 false,
@@ -120,7 +120,7 @@ class UsersDomainModelsTest {
             ),
         )
         assertEquals(
-            DateValidationResult.InPast,
+            CalendarDateValidationResult.InPast,
             MembershipDateCodec.validateEditableDate(
                 "08.12.2026",
                 false,
@@ -131,7 +131,7 @@ class UsersDomainModelsTest {
             ),
         )
         assertEquals(
-            DateValidationResult.Valid(LocalDate(2026, 12, 9)),
+            CalendarDateValidationResult.Valid(LocalDate(2026, 12, 9)),
             MembershipDateCodec.validateEditableDate(
                 "09.12.2026",
                 false,
@@ -144,7 +144,7 @@ class UsersDomainModelsTest {
         // Unchanged expired date is allowed when editing other fields
         val oldExpired = LocalDate(2026, 11, 1)
         assertEquals(
-            DateValidationResult.Valid(oldExpired),
+            CalendarDateValidationResult.Valid(oldExpired),
             MembershipDateCodec.validateEditableDate(
                 "01.11.2026",
                 false,
@@ -156,7 +156,7 @@ class UsersDomainModelsTest {
         )
         // Changing expired date to another past date is rejected
         assertEquals(
-            DateValidationResult.InPast,
+            CalendarDateValidationResult.InPast,
             MembershipDateCodec.validateEditableDate(
                 "02.11.2026",
                 false,
@@ -318,7 +318,7 @@ class UsersDomainModelsTest {
         // businessTimezone == null uses UTC - 1 day floor for negative-offset safety
         val utcEarlyMorning = Instant.parse("2026-12-08T02:00:00Z")
         assertEquals(
-            DateValidationResult.Valid(LocalDate(2026, 12, 7)),
+            CalendarDateValidationResult.Valid(LocalDate(2026, 12, 7)),
             MembershipDateCodec.validateEditableDate(
                 "07.12.2026",
                 false,
@@ -329,7 +329,7 @@ class UsersDomainModelsTest {
             ),
         )
         assertEquals(
-            DateValidationResult.InPast,
+            CalendarDateValidationResult.InPast,
             MembershipDateCodec.validateEditableDate(
                 "06.12.2026",
                 false,

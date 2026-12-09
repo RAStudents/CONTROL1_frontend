@@ -62,7 +62,8 @@ object DevicesListFilterAndSort {
     private fun locationPriority(devices: List<DeviceItem>): Int =
         when {
             devices.any { it.status == DeviceStatus.ERROR } -> 0
-            devices.any { it.status == DeviceStatus.UNKNOWN } -> 1
-            else -> 2
+            devices.any { it.status == DeviceStatus.WARNING } -> 1
+            devices.any { it.status == DeviceStatus.UNKNOWN } -> 2
+            else -> 3
         }
 }

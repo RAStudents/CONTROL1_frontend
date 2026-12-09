@@ -7,6 +7,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import studio.acmenra.control.core.access.domain.model.AuthorizedTenantContext
 import studio.acmenra.control.core.access.domain.model.GlobalPermission
+import studio.acmenra.control.core.access.domain.model.GlobalPermissionRequirement
 import studio.acmenra.control.core.access.domain.model.GlobalUserContext
 import studio.acmenra.control.core.access.domain.model.RoutePermissionRequirement
 import studio.acmenra.control.core.access.domain.model.TenantPermission
@@ -25,7 +26,7 @@ sealed interface AppNavigationItem {
     val labelRes: StringResource
     val iconRes: DrawableResource
     val requiredPermission: RoutePermissionRequirement? get() = null
-    val requiredGlobalPermission: GlobalPermission? get() = null
+    val requiredGlobalPermission: GlobalPermissionRequirement? get() = null
 
     fun isSelected(destination: NavDestination?): Boolean
 
@@ -86,7 +87,8 @@ sealed interface AppNavigationItem {
     data object CompaniesDashboard : AppNavigationItem {
         override val labelRes: StringResource = Res.string.nav_item_companies_dashboard
         override val iconRes: DrawableResource = Res.drawable.ic_company
-        override val requiredGlobalPermission: GlobalPermission = GlobalPermission.COMPANIES_MANAGE
+        override val requiredGlobalPermission: GlobalPermissionRequirement =
+            GlobalPermissionRequirement.AnyOf(GlobalPermission.COMPANY_DASHBOARD_PERMISSIONS)
 
         override fun isSelected(destination: NavDestination?): Boolean =
             destination?.hasRoute<CompaniesDashboardRoute>() == true
@@ -102,7 +104,8 @@ sealed interface AppNavigationItem {
     data object GlobalUsers : AppNavigationItem {
         override val labelRes: StringResource = Res.string.nav_item_global_users
         override val iconRes: DrawableResource = Res.drawable.ic_nav_users
-        override val requiredGlobalPermission: GlobalPermission = GlobalPermission.GLOBAL_USERS_MANAGE
+        override val requiredGlobalPermission: GlobalPermissionRequirement =
+            GlobalPermissionRequirement.Single(GlobalPermission.GLOBAL_USERS_MANAGE)
 
         override fun isSelected(destination: NavDestination?): Boolean =
             destination?.hasRoute<GlobalUsersRoute>() == true
@@ -132,7 +135,7 @@ sealed interface AppNavigationItem {
                 val perm = item.requiredPermission
                 when {
                     globalPerm != null ->
-                        globalContext != null && globalPerm in globalContext.globalPermissions
+                        globalContext != null && globalPerm.isSatisfiedBy(globalContext.globalPermissions)
                     perm == null -> true
                     authorizedContext != null -> perm.isSatisfiedBy(authorizedContext)
                     globalContext != null && TenantAccessResolver.canBrowseAll(globalContext) ->

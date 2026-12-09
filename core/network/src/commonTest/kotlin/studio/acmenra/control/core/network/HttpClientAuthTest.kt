@@ -1099,4 +1099,63 @@ class HttpClientAuthTest {
             }
             assertEquals("comp/special", reportedCompanyId)
         }
+
+    @Test
+    fun vendorRoutesNeverExtractTenantCompanyIdOn403() =
+        runTest {
+            val storage = FakeTokenStorage()
+            val sessionManager = SessionManager(storage)
+            val events = mutableListOf<Pair<String?, String?>>()
+            val listener =
+                AccessInvalidationListener { errorCode, companyId ->
+                    events += errorCode to companyId
+                }
+            val dispatcher = AccessInvalidationDispatcher().apply { addListener(listener) }
+
+            val client =
+                HttpClientFactory.createApiClient(
+                    sessionManager = sessionManager,
+                    apiBaseUrl = baseUrl,
+                    debugMode = true,
+                    allowInsecureTransport = true,
+                    accessInvalidationListener = dispatcher,
+                    engine =
+                        MockEngine { request ->
+                            val body =
+                                if (request.url.encodedPath.contains("with_body")) {
+                                    """{"error":"PERMISSION_DENIED","company_id":"comp_99"}"""
+                                } else {
+                                    """{"error":"PERMISSION_DENIED"}"""
+                                }
+                            respond(
+                                content = body,
+                                status = HttpStatusCode.Forbidden,
+                                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                            )
+                        },
+                )
+
+            client.safeRequest<TestData> {
+                get("https://api.example.com/api/v1/vendor/companies/dashboard")
+            }
+            client.safeRequest<TestData> {
+                get("https://api.example.com/api/v1/vendor/companies/comp_99/freeze")
+            }
+            client.safeRequest<TestData> {
+                get("https://api.example.com/api/v1/vendor/companies/with_body")
+            }
+            client.safeRequest<TestData> {
+                get("https://api.example.com/api/v1/companies/vendor/events")
+            }
+
+            assertEquals<List<Pair<String?, String?>>>(
+                listOf(
+                    "PERMISSION_DENIED" to null,
+                    "PERMISSION_DENIED" to null,
+                    "PERMISSION_DENIED" to null,
+                    "PERMISSION_DENIED" to "vendor",
+                ),
+                events,
+            )
+        }
 }

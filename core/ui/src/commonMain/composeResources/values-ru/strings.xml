@@ -436,7 +436,7 @@
     <string name="users_field_grant_permanent">Бессрочный SupportGrant</string>
     <string name="users_field_grant_expires_iso">Действует до (ДД.ММ.ГГГГ)</string>
     <string name="users_field_billing_override">Разрешить обход биллинга</string>
-    <string name="users_hint_billing_override_requires_companies_manage">Требуется право COMPANIES_MANAGE</string>
+    <string name="users_hint_billing_override_requires_companies_freeze">Требуется право COMPANIES_FREEZE</string>
     <string name="users_field_freeze_cause">Причина блокировки</string>
     <string name="users_field_freeze_reason">Комментарий (обязательно)</string>
     <string name="users_field_freeze_until">Действует до (ДД.ММ.ГГГГ, опционально)</string>
@@ -504,7 +504,9 @@
     <string name="perm_users_read">Просмотр сотрудников</string>
     <string name="perm_users_manage">Управление сотрудниками</string>
     <string name="perm_global_companies_monitor">Мониторинг компаний</string>
-    <string name="perm_global_companies_manage">Управление компаниями</string>
+    <string name="perm_global_companies_create">Создание компаний</string>
+    <string name="perm_global_companies_update">Редактирование компаний</string>
+    <string name="perm_global_companies_freeze">Заморозка компаний</string>
     <string name="perm_global_users_manage">Управление пользователями</string>
     <string name="perm_support_diagnostics">Диагностика устройств</string>
     <string name="perm_support_restart">Перезапуск устройств</string>
@@ -589,4 +591,97 @@
     <string name="users_label_no_global_permissions">Нет глобальных прав</string>
     <string name="users_tab_companies_short">Компании</string>
     <string name="users_tab_grants_short">Гранты</string>
+    <string name="users_error_employee_limit_reached">Достигнут лимит сотрудников компании</string>
+    <string name="users_occupancy_counter">%1$d/%2$d</string>
+    <string name="users_occupancy_label">Места: %1$d/%2$d</string>
+    <string name="users_banner_employee_limit_reached">Достигнут лимит сотрудников (%1$d/%2$d). Добавление, возобновление и продление истёкших недоступны.</string>
+    <string name="users_hint_limit_blocks_action">Достигнут лимит сотрудников</string>
+
+    <string name="devices_status_warning">Предупреждение</string>
+
+    <string name="companies_action_create">Создать</string>
+    <string name="companies_action_create_cd">Создать компанию</string>
+    <string name="companies_action_refresh">Обновить</string>
+    <string name="companies_action_edit">Редактировать компанию</string>
+    <string name="companies_action_freeze">Заморозить компанию</string>
+    <string name="companies_action_unfreeze">Разморозить компанию</string>
+    <string name="companies_action_save">Сохранить</string>
+    <string name="companies_action_cancel">Отмена</string>
+    <string name="companies_action_retry">Повторить</string>
+    <string name="companies_action_close">Закрыть</string>
+
+    <string name="companies_search_placeholder">Название компании</string>
+    <string name="companies_filter_status_label">Статус</string>
+    <string name="companies_filter_all">Все</string>
+    <string name="companies_filter_critical">Критические</string>
+    <string name="companies_filter_warning">Предупреждение</string>
+    <string name="companies_filter_expiring">Истекающие</string>
+    <string name="companies_filter_expired">Истёкшие</string>
+    <string name="companies_filter_inactive">Неактивные</string>
+
+    <string name="companies_badge_frozen">Заморожена</string>
+    <string name="companies_term_until">до: %1$s</string>
+    <string name="companies_term_expired">Истёк: %1$s</string>
+    <string name="companies_term_permanent">Бессрочно</string>
+    <string name="companies_count_ratio">%1$d/%2$d</string>
+
+    <string name="companies_cd_error_devices">Устройства с ошибкой</string>
+    <string name="companies_cd_warning_devices">Устройства с предупреждением</string>
+    <string name="companies_cd_unknown_devices">Устройства с неизвестным статусом</string>
+    <string name="companies_cd_online_devices">Устройства в норме</string>
+    <string name="companies_cd_employees">Сотрудники</string>
+
+    <string name="companies_empty_title">Нет доступных компаний</string>
+    <string name="companies_empty_subtitle">Доступные для мониторинга и управления компании появятся здесь.</string>
+    <string name="companies_empty_filtered">Компании по заданным фильтрам не найдены</string>
+    <string name="companies_error_load">Не удалось загрузить компании</string>
+    <string name="companies_polling_error">Не удалось обновить статусы компаний</string>
+
+    <string name="companies_dialog_create_title">Создание компании</string>
+    <string name="companies_dialog_edit_title">Редактирование компании</string>
+    <string name="companies_dialog_freeze_title">Заморозка компании</string>
+    <string name="companies_dialog_unfreeze_title">Разморозить компанию?</string>
+    <string name="companies_dialog_unfreeze_body">Компания «%1$s» снова станет активной для всех сотрудников.</string>
+
+    <string name="companies_field_name">Название компании</string>
+    <string name="companies_field_timezone">Часовой пояс</string>
+    <string name="companies_field_timezone_search">Поиск по зоне или +3</string>
+    <string name="companies_field_timezone_empty">Часовые пояса не найдены</string>
+    <string name="companies_field_responsible_email">Email ответственного</string>
+    <string name="companies_field_responsible_full_name">ФИО ответственного</string>
+    <string name="companies_field_responsible_position">Должность</string>
+    <string name="companies_field_max_employees">Макс. кол-во сотрудников</string>
+    <string name="companies_field_max_employees_supporting">мин: 1</string>
+    <string name="companies_field_permanent">Бессрочно</string>
+    <string name="companies_field_expires_at">Действует до</string>
+    <string name="companies_field_expires_hint">ДД.ММ.ГГГГ</string>
+    <string name="companies_field_active">Активна</string>
+    <string name="companies_field_freeze_cause">Причина заморозки</string>
+    <string name="companies_field_freeze_reason">Комментарий (обязательно)</string>
+    <string name="companies_field_freeze_until">Срок блокировки (ДД.ММ.ГГГГ, опционально)</string>
+    <string name="companies_field_freeze_contact">Контакт поддержки (опционально)</string>
+
+    <string name="companies_validation_name_required">Введите название компании</string>
+    <string name="companies_validation_timezone_required">Выберите корректный часовой пояс</string>
+    <string name="companies_validation_email_invalid">Введите корректный Email</string>
+    <string name="companies_validation_full_name_required">Введите ФИО ответственного</string>
+    <string name="companies_validation_max_employees">Укажите целое число не меньше 1</string>
+    <string name="companies_validation_date_required">Укажите дату окончания или включите «Бессрочно»</string>
+    <string name="companies_validation_date_format">Некорректная дата (ДД.ММ.ГГГГ или ГГГГ-ММ-ДД)</string>
+    <string name="companies_validation_date_past">Дата окончания не может быть в прошлом</string>
+    <string name="companies_validation_extend_to_activate">Продлите срок действия или включите «Бессрочно», чтобы активировать компанию</string>
+    <string name="companies_validation_freeze_reason_required">Введите комментарий к заморозке</string>
+    <string name="companies_hint_unfreeze_requires_extend">Срок действия компании истёк. Сначала продлите дату через редактирование.</string>
+
+    <string name="companies_error_account_frozen">Аккаунт ответственного заморожен</string>
+    <string name="companies_error_state_conflict">Операция конфликтует с текущим состоянием компании</string>
+    <string name="companies_error_validation">Проверьте введённые данные</string>
+    <string name="companies_error_permission_denied">Недостаточно прав для выполнения действия</string>
+    <string name="companies_error_not_found">Компания не найдена</string>
+    <string name="companies_error_generic">Не удалось выполнить операцию</string>
+
+    <string name="companies_notice_created">Компания создана</string>
+    <string name="companies_notice_updated">Компания обновлена</string>
+    <string name="companies_notice_frozen">Компания заморожена</string>
+    <string name="companies_notice_unfrozen">Компания разморожена</string>
 </resources>

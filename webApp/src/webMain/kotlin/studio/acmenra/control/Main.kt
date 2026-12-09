@@ -17,7 +17,10 @@ import org.w3c.dom.events.Event
 import studio.acmenra.control.di.initKoin
 import studio.acmenra.control.feature.events.domain.model.EventsQueryRouteCodec
 import studio.acmenra.control.navigation.CompaniesDashboardRoute
+import studio.acmenra.control.navigation.CompanyEntryRoute
 import studio.acmenra.control.navigation.CompanyUsersRoute
+import studio.acmenra.control.navigation.DevicesQueryRouteCodec
+import studio.acmenra.control.navigation.DevicesRoute
 import studio.acmenra.control.navigation.EventsRoute
 import studio.acmenra.control.navigation.GlobalUsersRoute
 import studio.acmenra.control.navigation.LoginRoute
@@ -97,6 +100,16 @@ fun main() {
                         } else if (entry.destination.hasRoute<GlobalUsersRoute>()) {
                             val route = entry.toRoute<GlobalUsersRoute>()
                             UsersQueryRouteCodec.encodeGlobalUsersHash(userId = route.cleanUserId)
+                        } else if (entry.destination.hasRoute<CompanyEntryRoute>()) {
+                            window.location.hash
+                        } else if (entry.destination.hasRoute<DevicesRoute>()) {
+                            val route = entry.toRoute<DevicesRoute>()
+                            val cleanCompany = route.cleanCompanyId
+                            if (cleanCompany != null) {
+                                DevicesQueryRouteCodec.encodeHash(cleanCompany, route.healthFilter)
+                            } else {
+                                "#devices"
+                            }
                         } else if (entry.destination.hasRoute<LoginRoute>()) {
                             "#login"
                         } else if (entry.destination.hasRoute<CompaniesDashboardRoute>()) {

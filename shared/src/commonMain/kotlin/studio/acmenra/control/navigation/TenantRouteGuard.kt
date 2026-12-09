@@ -59,9 +59,10 @@ fun TenantRouteGuard(
     val targetCompanyId = requestedCompanyId?.takeUnless { it.isBlank() || it == "null" }
     val readyContext = (globalState as? GlobalAccessState.Ready)?.context
     val memberCompanies = readyContext?.memberCompanies.orEmpty()
-    val canBrowseAllCompanies = readyContext?.let { TenantAccessResolver.canBrowseAll(it) } == true
+    val canOpenCompaniesDashboard =
+        readyContext?.let { TenantAccessResolver.canOpenCompaniesDashboard(it) } == true
     val hasMultipleCompanies = readyContext?.hasMultipleCompanies == true
-    val canSwitchCompany = hasMultipleCompanies || canBrowseAllCompanies
+    val canSwitchCompany = hasMultipleCompanies || canOpenCompaniesDashboard
 
     if (showCompanyDialog) {
         val currentSelectedId =
@@ -69,7 +70,7 @@ fun TenantRouteGuard(
         CompanySelectionDialog(
             companies = memberCompanies,
             selectedCompanyId = currentSelectedId,
-            canBrowseAllCompanies = canBrowseAllCompanies,
+            canOpenCompaniesDashboard = canOpenCompaniesDashboard,
             onSelectCompany = { companyId ->
                 showCompanyDialog = false
                 if (companyId != currentSelectedId) {
@@ -85,7 +86,7 @@ fun TenantRouteGuard(
     }
 
     val onSwitchCompanyAction: (() -> Unit)? =
-        if (canSwitchCompany && (memberCompanies.isNotEmpty() || canBrowseAllCompanies)) {
+        if (canSwitchCompany && (memberCompanies.isNotEmpty() || canOpenCompaniesDashboard)) {
             { showCompanyDialog = true }
         } else {
             null

@@ -4,6 +4,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class AppRouteTest {
     @Test
@@ -130,5 +132,28 @@ class AppRouteTest {
             "#global-users",
             UsersQueryRouteCodec.encodeGlobalUsersHash(null),
         )
+    }
+
+    @Test
+    fun companyEntryAndDashboardHashesResolveProperly() {
+        assertEquals("company_entry", CompanyEntryRoute.serializer().descriptor.serialName)
+        val entry = CompanyEntryRoute(companyId = "comp-7")
+        assertEquals(
+            entry,
+            Json.decodeFromString<CompanyEntryRoute>(Json.encodeToString(entry)),
+        )
+
+        assertTrue(isCompaniesDashboardHash("#companies"))
+        assertTrue(isCompaniesDashboardHash("companies"))
+        assertTrue(isCompaniesDashboardHash("#companies-dashboard"))
+        assertTrue(isCompaniesDashboardHash("#companies_dashboard"))
+        assertFalse(isCompaniesDashboardHash("#company-users?companyId=c1"))
+        assertFalse(isCompaniesDashboardHash(null))
+
+        assertEquals(CompaniesDashboardRoute, resolveAuthenticatedRouteFromHash("#companies"))
+        assertEquals(CompaniesDashboardRoute, resolveAuthenticatedRouteFromHash("#companies-dashboard"))
+        assertEquals(CompaniesDashboardRoute, resolveAuthenticatedRouteFromHash("#companies_dashboard"))
+        assertEquals(CompanyEntryRoute(), resolveAuthenticatedRouteFromHash(null))
+        assertEquals(CompanyEntryRoute(), resolveAuthenticatedRouteFromHash("#login"))
     }
 }

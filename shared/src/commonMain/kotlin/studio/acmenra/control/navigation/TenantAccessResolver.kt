@@ -4,23 +4,23 @@ import studio.acmenra.control.core.access.domain.model.GlobalPermission
 import studio.acmenra.control.core.access.domain.model.GlobalUserContext
 
 object TenantAccessResolver {
-    fun isVendorAdmin(userContext: GlobalUserContext): Boolean =
-        userContext.globalPermissions.contains(GlobalPermission.COMPANIES_MANAGE)
+    fun canBrowseAll(userContext: GlobalUserContext): Boolean = userContext.canBrowseAllCompanies
 
-    fun canBrowseAll(userContext: GlobalUserContext): Boolean = isVendorAdmin(userContext)
+    fun canOpenCompaniesDashboard(userContext: GlobalUserContext): Boolean = userContext.canOpenCompaniesDashboard
 
     fun canManageGlobalUsers(userContext: GlobalUserContext): Boolean =
         userContext.globalPermissions.contains(GlobalPermission.GLOBAL_USERS_MANAGE)
 
     fun hasAnyVendorAccess(userContext: GlobalUserContext): Boolean =
-        canBrowseAll(userContext) || canManageGlobalUsers(userContext)
+        canOpenCompaniesDashboard(userContext) || canManageGlobalUsers(userContext)
 
     fun hasAccess(
         userContext: GlobalUserContext,
         companyId: String?,
     ): Boolean {
         if (companyId.isNullOrBlank()) return false
-        return isVendorAdmin(userContext) ||
+        return userContext.canBrowseAllCompanies ||
+            userContext.canOpenCompaniesDashboard ||
             userContext.memberCompanies.any { it.id == companyId }
     }
 
@@ -29,11 +29,12 @@ object TenantAccessResolver {
         previousAuthorizedCompanyId: String? = null,
         excludedCompanyIds: Set<String> = emptySet(),
     ): String? {
+        val hasGlobalOrDashboardAccess = canBrowseAll(userContext) || canOpenCompaniesDashboard(userContext)
         val isPreviousValid =
             previousAuthorizedCompanyId != null &&
                 previousAuthorizedCompanyId !in excludedCompanyIds &&
                 (
-                    isVendorAdmin(userContext) ||
+                    hasGlobalOrDashboardAccess ||
                         userContext.memberCompanies.any { it.id == previousAuthorizedCompanyId }
                 )
         if (isPreviousValid) {
@@ -43,7 +44,7 @@ object TenantAccessResolver {
         val defaultAccessible =
             userContext.defaultCompanyId?.takeIf { defId ->
                 defId !in excludedCompanyIds &&
-                    (isVendorAdmin(userContext) || userContext.memberCompanies.any { it.id == defId })
+                    (hasGlobalOrDashboardAccess || userContext.memberCompanies.any { it.id == defId })
             }
 
         return defaultAccessible

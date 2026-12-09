@@ -5,7 +5,12 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
@@ -13,20 +18,29 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.toRoute
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import studio.acmenra.control.core.access.domain.model.AccessStatus
+import studio.acmenra.control.core.access.domain.model.GlobalAccessState
 import studio.acmenra.control.core.access.domain.model.GlobalPermission
+import studio.acmenra.control.core.access.domain.model.GlobalPermissionRequirement
 import studio.acmenra.control.core.access.domain.model.RoutePermissionRequirement
 import studio.acmenra.control.core.access.domain.model.TenantPermission
+import studio.acmenra.control.core.access.domain.usecase.ObserveGlobalAccessUseCase
+import studio.acmenra.control.core.access.domain.usecase.RefreshTenantUseCase
+import studio.acmenra.control.core.network.auth.SessionManager
 import studio.acmenra.control.core.network.auth.SessionState
 import studio.acmenra.control.feature.auth.presentation.LoginRouteContent
+import studio.acmenra.control.feature.companies.presentation.CompaniesDashboardRouteContent
 import studio.acmenra.control.feature.devices.presentation.DevicesRouteContent
 import studio.acmenra.control.feature.events.domain.model.EventsAccessCapabilities
 import studio.acmenra.control.feature.events.domain.model.EventsQueryRouteCodec
 import studio.acmenra.control.feature.events.presentation.EventsRouteContent
 import studio.acmenra.control.feature.users.presentation.company.CompanyUsersRouteContent
 import studio.acmenra.control.feature.users.presentation.global.GlobalUsersRouteContent
+import studio.acmenra.control.navigation.components.CompanySelectionDialog
 import studio.acmenra.control.navigation.components.LoadingPlaceholder
-import studio.acmenra.control.navigation.screen.CompaniesDashboardScreen
+import studio.acmenra.control.navigation.screen.NoPermissionsScreen
 
 @Composable
 fun AppNavHost(
@@ -44,36 +58,7 @@ fun AppNavHost(
         when {
             sessionState == SessionState.Authenticated &&
                 destination?.hasRoute<LoginRoute>() == true -> {
-                val normalizedHash = urlHash?.removePrefix("#")?.trimStart('/')
-                when {
-                    UsersQueryRouteCodec.isGlobalUsersHash(urlHash) -> {
-                        navController.navigateToGlobalUsers(
-                            userId = UsersQueryRouteCodec.decodeGlobalUsersHash(urlHash),
-                        )
-                    }
-
-                    UsersQueryRouteCodec.isCompanyUsersHash(urlHash) -> {
-                        val (company, userId) = UsersQueryRouteCodec.decodeCompanyUsersHash(urlHash)
-                        navController.navigateToCompanyUsers(companyId = company, userId = userId)
-                    }
-
-                    normalizedHash == "companies_dashboard" || normalizedHash == "companies-dashboard" -> {
-                        navController.navigateToCompaniesDashboard()
-                    }
-
-                    DevicesQueryRouteCodec.isDevicesHash(urlHash) -> {
-                        val (company, healthFilter) = DevicesQueryRouteCodec.decodeHash(urlHash)
-                        navController.navigateToDevices(companyId = company, healthFilter = healthFilter)
-                    }
-
-                    !urlHash.isNullOrBlank() &&
-                        (urlHash.startsWith("#events") || urlHash.startsWith("events")) -> {
-                        val (company, _) = EventsQueryRouteCodec.decodeHash(urlHash)
-                        navController.navigateToEvents(companyId = company, queryHash = urlHash)
-                    }
-
-                    else -> navController.navigateToEvents()
-                }
+                navController.navigateToRoot(resolveAuthenticatedRouteFromHash(urlHash))
             }
 
             sessionState != SessionState.Authenticated &&
@@ -91,6 +76,112 @@ fun AppNavHost(
     ) {
         composable<LoginRoute> {
             LoginRouteContent()
+        }
+
+        composable<CompanyEntryRoute>(
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
+        ) { entry ->
+            if (sessionState == SessionState.Authenticated) {
+                val route = entry.toRoute<CompanyEntryRoute>()
+                val observeGlobalAccessUseCase: ObserveGlobalAccessUseCase = koinInject()
+                val refreshTenantUseCase: RefreshTenantUseCase = koinInject()
+                val sessionManager: SessionManager = koinInject()
+                val globalState by observeGlobalAccessUseCase().collectAsState()
+                val readyContext = (globalState as? GlobalAccessState.Ready)?.context
+                val entryScope = rememberCoroutineScope()
+                var showCompanyDialog by remember { mutableStateOf(false) }
+
+                TenantRouteGuard(
+                    requestedCompanyId = route.cleanCompanyId,
+                    requirement = null,
+                    onNavigateToCompany = { newCompanyId ->
+                        navController.navigateToCompanyEntry(newCompanyId)
+                    },
+                    onNavigateToCompaniesDashboard = {
+                        navController.navigateToCompaniesDashboard()
+                    },
+                    onNavigateToGlobalUsers = {
+                        navController.navigateToGlobalUsers()
+                    },
+                ) { tenantContext ->
+                    val targetRoute =
+                        resolveCompanyEntryRoute(
+                            companyId = tenantContext.companyId,
+                            effectiveTenantPermissions = tenantContext.effectiveTenantPermissions,
+                        )
+                    if (targetRoute != null) {
+                        LaunchedEffect(tenantContext.companyId, targetRoute) {
+                            navController.navigate(targetRoute) {
+                                popUpTo<CompanyEntryRoute> {
+                                    inclusive = true
+                                }
+                                launchSingleTop = true
+                            }
+                        }
+                        LoadingPlaceholder(modifier = Modifier.fillMaxSize())
+                    } else {
+                        val memberCompanies = readyContext?.memberCompanies.orEmpty()
+                        val canOpenCompaniesDashboard =
+                            readyContext?.let { TenantAccessResolver.canOpenCompaniesDashboard(it) } == true
+                        val hasMultipleCompanies = readyContext?.hasMultipleCompanies == true
+                        val canSwitchCompany =
+                            (hasMultipleCompanies || canOpenCompaniesDashboard) &&
+                                (memberCompanies.isNotEmpty() || canOpenCompaniesDashboard)
+
+                        if (showCompanyDialog) {
+                            CompanySelectionDialog(
+                                companies = memberCompanies,
+                                selectedCompanyId = tenantContext.companyId,
+                                canOpenCompaniesDashboard = canOpenCompaniesDashboard,
+                                canManageGlobalUsers =
+                                    readyContext?.let { TenantAccessResolver.canManageGlobalUsers(it) } == true,
+                                onSelectCompany = { companyId ->
+                                    showCompanyDialog = false
+                                    if (companyId != tenantContext.companyId) {
+                                        navController.navigateToCompanyEntry(companyId)
+                                    }
+                                },
+                                onSelectAllCompanies = {
+                                    showCompanyDialog = false
+                                    navController.navigateToCompaniesDashboard()
+                                },
+                                onSelectGlobalUsers = {
+                                    showCompanyDialog = false
+                                    navController.navigateToGlobalUsers()
+                                },
+                                onDismiss = { showCompanyDialog = false },
+                            )
+                        }
+
+                        NoPermissionsScreen(
+                            companyName = tenantContext.companyName,
+                            canSwitchCompany = canSwitchCompany,
+                            onRetry = {
+                                entryScope.launch {
+                                    refreshTenantUseCase(force = true)
+                                }
+                            },
+                            onSwitchCompany =
+                                if (canSwitchCompany) {
+                                    { showCompanyDialog = true }
+                                } else {
+                                    null
+                                },
+                            onLogout = {
+                                entryScope.launch {
+                                    sessionManager.logout()
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            } else {
+                LoadingPlaceholder(modifier = Modifier.fillMaxSize())
+            }
         }
 
         composable<EventsRoute>(
@@ -288,14 +379,17 @@ fun AppNavHost(
         composable<CompaniesDashboardRoute> {
             if (sessionState == SessionState.Authenticated) {
                 VendorRouteGuard(
-                    requiredPermission = GlobalPermission.COMPANIES_MANAGE,
+                    requiredPermission =
+                        GlobalPermissionRequirement.AnyOf(
+                            GlobalPermission.COMPANY_DASHBOARD_PERMISSIONS,
+                        ),
                     onAccessDenied = {
-                        navController.navigateToEvents()
+                        navController.navigateToCompanyEntry()
                     },
                 ) {
-                    CompaniesDashboardScreen(
-                        onSelectCompany = { companyId ->
-                            navController.navigateToEvents(companyId)
+                    CompaniesDashboardRouteContent(
+                        onCompanyClick = { companyId ->
+                            navController.navigateToCompanyEntry(companyId = companyId)
                         },
                     )
                 }
@@ -309,9 +403,9 @@ fun AppNavHost(
                 val route = entry.toRoute<GlobalUsersRoute>()
                 val initialUserId = route.cleanUserId ?: UsersQueryRouteCodec.decodeGlobalUsersHash(urlHash)
                 VendorRouteGuard(
-                    requiredPermission = GlobalPermission.GLOBAL_USERS_MANAGE,
+                    requiredPermission = GlobalPermissionRequirement.Single(GlobalPermission.GLOBAL_USERS_MANAGE),
                     onAccessDenied = {
-                        navController.navigateToEvents()
+                        navController.navigateToCompanyEntry()
                     },
                 ) {
                     LaunchedEffect(initialUserId) {

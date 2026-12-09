@@ -17,6 +17,7 @@ import studio.acmenra.control.core.access.domain.usecase.ObserveGlobalAccessUseC
 import studio.acmenra.control.core.network.model.NetworkError
 import studio.acmenra.control.core.network.model.NetworkResult
 import studio.acmenra.control.core.ui.generated.resources.Res
+import studio.acmenra.control.core.ui.generated.resources.users_error_employee_limit_reached
 import studio.acmenra.control.core.ui.generated.resources.users_notice_created_new
 import studio.acmenra.control.core.ui.generated.resources.users_notice_credentials_resent
 import studio.acmenra.control.core.ui.generated.resources.users_notice_frozen
@@ -34,6 +35,7 @@ import studio.acmenra.control.feature.users.domain.model.CompanyPickerItem
 import studio.acmenra.control.feature.users.domain.model.CreateGlobalMembershipRequest
 import studio.acmenra.control.feature.users.domain.model.CreateGlobalUserRequest
 import studio.acmenra.control.feature.users.domain.model.CreateSupportGrantRequest
+import studio.acmenra.control.feature.users.domain.model.DerivedMembershipState
 import studio.acmenra.control.feature.users.domain.model.FirstLoginFilter
 import studio.acmenra.control.feature.users.domain.model.FreezeAccountRequest
 import studio.acmenra.control.feature.users.domain.model.GlobalAccountStatusFilter
@@ -116,7 +118,7 @@ class GlobalUsersViewModel(
                 if (globalState is GlobalAccessState.Ready) {
                     val perms = globalState.context.globalPermissions
                     val canManage = GlobalPermission.GLOBAL_USERS_MANAGE in perms
-                    val canOverrideBilling = GlobalPermission.COMPANIES_MANAGE in perms
+                    val canOverrideBilling = GlobalPermission.COMPANIES_FREEZE in perms
                     memberCompaniesFallback =
                         globalState.context.memberCompanies.map {
                             CompanyPickerItem(id = it.id, name = it.name, status = it.status)
@@ -276,7 +278,18 @@ class GlobalUsersViewModel(
                     rawUpdated.includeInitialMembership &&
                     rawUpdated.selectedCompanyId == null
                 ) {
-                    rawUpdated.copy(selectedCompanyId = current.companies.firstOrNull()?.id)
+                    val picked =
+                        current.companies.firstOrNull { !it.isAtOrOverEmployeeLimit }
+                            ?: current.companies.firstOrNull()
+                    rawUpdated.copy(
+                        selectedCompanyId = picked?.id,
+                        selectedCompanyTimezone = picked?.businessTimezone,
+                    )
+                } else if (rawUpdated.selectedCompanyId != form.selectedCompanyId) {
+                    rawUpdated.copy(
+                        selectedCompanyTimezone =
+                            current.companies.firstOrNull { it.id == rawUpdated.selectedCompanyId }?.businessTimezone,
+                    )
                 } else {
                     rawUpdated
                 }
@@ -367,6 +380,16 @@ class GlobalUsersViewModel(
 
         val initialMembership =
             if (form.includeInitialMembership && !form.selectedCompanyId.isNullOrBlank()) {
+                val selectedCompany = current.companies.firstOrNull { it.id == form.selectedCompanyId }
+                if (selectedCompany?.isAtOrOverEmployeeLimit == true) {
+                    _state.update {
+                        it.copy(
+                            createAccountForm =
+                                form.copy(errorRes = Res.string.users_error_employee_limit_reached),
+                        )
+                    }
+                    return
+                }
                 InitialMembershipInput(
                     companyId = form.selectedCompanyId,
                     fullName = form.memberFullName.trim(),
@@ -620,14 +643,16 @@ class GlobalUsersViewModel(
             onRetryLoadCompanies()
         }
         val existingIds = account.memberships.map { it.companyId }.toSet()
-        val firstAvailable = current.companies.firstOrNull { it.id !in existingIds }?.id
+        val firstAvailable =
+            current.companies.firstOrNull { it.id !in existingIds && !it.isAtOrOverEmployeeLimit }
+                ?: current.companies.firstOrNull { it.id !in existingIds }
         _state.update {
             it.copy(
                 membershipForm =
                     GlobalMembershipFormState(
                         userId = account.userId,
-                        selectedCompanyId = firstAvailable,
-                        businessTimezone = null,
+                        selectedCompanyId = firstAvailable?.id,
+                        businessTimezone = firstAvailable?.businessTimezone,
                     ),
             )
         }
@@ -637,6 +662,7 @@ class GlobalUsersViewModel(
         val current = _state.value
         val account = current.selectedAccount ?: return
         if (!current.canManageGlobalUsers) return
+        val isLimitReached = isMembershipCompanyAtLimit(current, membership)
         _state.update {
             it.copy(
                 membershipForm =
@@ -651,6 +677,8 @@ class GlobalUsersViewModel(
                         businessTimezone = membership.businessTimezone,
                         initialExpiresAt = membership.expiresAt,
                         permissions = membership.tenantPermissions,
+                        isExpiredMembership = membership.effectiveState == DerivedMembershipState.EXPIRED,
+                        isEmployeeLimitReached = isLimitReached,
                     ),
             )
         }
@@ -659,7 +687,24 @@ class GlobalUsersViewModel(
     fun onUpdateMembershipForm(transform: (GlobalMembershipFormState) -> GlobalMembershipFormState) {
         _state.update { current ->
             val form = current.membershipForm ?: return@update current
-            val updated = transform(form)
+            val rawUpdated = transform(form)
+            val updated =
+                rawUpdated.let {
+                    if (form.isTermLockedByEmployeeLimit) {
+                        it.copy(
+                            isPermanent = form.isPermanent,
+                            expiresAtInput = form.expiresAtInput,
+                            showExpiresAtError = form.showExpiresAtError,
+                        )
+                    } else if (!form.isEdit && it.selectedCompanyId != form.selectedCompanyId) {
+                        it.copy(
+                            businessTimezone =
+                                current.companies.firstOrNull { c -> c.id == it.selectedCompanyId }?.businessTimezone,
+                        )
+                    } else {
+                        it
+                    }
+                }
             current.copy(
                 membershipForm =
                     updated.copy(
@@ -748,6 +793,27 @@ class GlobalUsersViewModel(
         }
 
         val expiresAt = if (form.isPermanent) null else MembershipDateCodec.parseOrNull(form.expiresAtInput)
+        val createCompany =
+            if (!form.isEdit) current.companies.firstOrNull { it.id == form.selectedCompanyId } else null
+        val editCompany =
+            if (form.isEdit) current.companies.firstOrNull { it.id == form.editingCompanyId } else null
+        val isEditAtLimit =
+            form.isEdit &&
+                (form.isEmployeeLimitReached || editCompany?.isAtOrOverEmployeeLimit == true)
+        val wouldReactivateExpiredByTerm =
+            form.isEdit &&
+                form.isExpiredMembership &&
+                isEditAtLimit &&
+                (
+                    form.isPermanent ||
+                        (expiresAt != null && expiresAt >= MembershipDateCodec.minAllowedDate(form.businessTimezone))
+                )
+        if ((!form.isEdit && createCompany?.isAtOrOverEmployeeLimit == true) || wouldReactivateExpiredByTerm) {
+            _state.update {
+                it.copy(membershipForm = form.copy(errorRes = Res.string.users_error_employee_limit_reached))
+            }
+            return
+        }
         _state.update { it.copy(membershipForm = form.copy(isSubmitting = true, errorRes = null)) }
         viewModelScope.launch {
             if (!form.isEdit) {
@@ -917,6 +983,12 @@ class GlobalUsersViewModel(
         val current = _state.value
         val userId = current.selectedAccount?.userId ?: return
         if (!current.canManageGlobalUsers || current.isMutating) return
+        if (isMembershipCompanyAtLimit(current, membership)) {
+            _state.update {
+                it.copy(notices = it.notices + Notice.error(Res.string.users_error_employee_limit_reached))
+            }
+            return
+        }
         _state.update { it.copy(isMutating = true) }
         viewModelScope.launch {
             when (val res = resumeGlobalMembershipUseCase(userId, membership.companyId)) {
@@ -1220,7 +1292,7 @@ class GlobalUsersViewModel(
         loadState: CompaniesLoadState,
     ) {
         val loadedIds = loaded.map { it.id }.toSet()
-        val firstId = loaded.firstOrNull()?.id
+        val firstCompany = loaded.firstOrNull { !it.isAtOrOverEmployeeLimit } ?: loaded.firstOrNull()
         _state.update { current ->
             val existingMemberCompanyIds =
                 current.selectedAccount
@@ -1233,12 +1305,12 @@ class GlobalUsersViewModel(
                     if (!form.includeInitialMembership) {
                         form
                     } else {
-                        val currentSel = form.selectedCompanyId
-                        if (currentSel == null || currentSel !in loadedIds) {
-                            form.copy(selectedCompanyId = firstId)
-                        } else {
-                            form
-                        }
+                        val currentSel = loaded.firstOrNull { it.id == form.selectedCompanyId }
+                        val resolved = currentSel ?: firstCompany
+                        form.copy(
+                            selectedCompanyId = resolved?.id,
+                            selectedCompanyTimezone = resolved?.businessTimezone,
+                        )
                     }
                 }
             val nextMembershipForm =
@@ -1246,13 +1318,17 @@ class GlobalUsersViewModel(
                     if (form.isEdit) {
                         form
                     } else {
-                        val currentSel = form.selectedCompanyId
-                        if (currentSel == null || currentSel !in loadedIds) {
-                            val firstAvailable = loaded.firstOrNull { it.id !in existingMemberCompanyIds }?.id
-                            form.copy(selectedCompanyId = firstAvailable)
-                        } else {
-                            form
-                        }
+                        val currentSel = loaded.firstOrNull { it.id == form.selectedCompanyId }
+                        val resolved =
+                            currentSel
+                                ?: loaded.firstOrNull {
+                                    it.id !in existingMemberCompanyIds && !it.isAtOrOverEmployeeLimit
+                                }
+                                ?: loaded.firstOrNull { it.id !in existingMemberCompanyIds }
+                        form.copy(
+                            selectedCompanyId = resolved?.id,
+                            businessTimezone = resolved?.businessTimezone,
+                        )
                     }
                 }
             val nextSupportGrantForm =
@@ -1262,7 +1338,7 @@ class GlobalUsersViewModel(
                     } else {
                         val currentSel = form.selectedCompanyId
                         if (currentSel == null || currentSel !in loadedIds) {
-                            form.copy(selectedCompanyId = firstId)
+                            form.copy(selectedCompanyId = firstCompany?.id)
                         } else {
                             form
                         }
@@ -1453,6 +1529,16 @@ class GlobalUsersViewModel(
                 }
             }
     }
+
+    private fun isMembershipCompanyAtLimit(
+        state: GlobalUsersState,
+        membership: GlobalMembershipItem,
+    ): Boolean =
+        membership.isAtOrOverEmployeeLimit ||
+            (
+                membership.maxEmployees == null &&
+                    state.companies.firstOrNull { it.id == membership.companyId }?.isAtOrOverEmployeeLimit == true
+            )
 
     private fun mapErrorToRes(error: NetworkError) = UsersErrorParser.parse(error).toStringResource()
 

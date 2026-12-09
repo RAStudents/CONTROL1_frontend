@@ -41,7 +41,7 @@ fun calculateAppScaffoldUiState(
 
     val isOnVendorDashboard =
         destination?.hasRoute<CompaniesDashboardRoute>() == true &&
-            globalContext?.let(TenantAccessResolver::canBrowseAll) == true
+            globalContext?.let(TenantAccessResolver::canOpenCompaniesDashboard) == true
 
     val isOnGlobalUsers =
         destination?.hasRoute<GlobalUsersRoute>() == true &&
@@ -101,7 +101,7 @@ fun calculateAppScaffoldUiState(
         globalContext != null &&
             (
                 globalContext.hasMultipleCompanies ||
-                    TenantAccessResolver.canBrowseAll(globalContext) ||
+                    TenantAccessResolver.canOpenCompaniesDashboard(globalContext) ||
                     (
                         TenantAccessResolver.canManageGlobalUsers(globalContext) &&
                             globalContext.memberCompanies.isNotEmpty()

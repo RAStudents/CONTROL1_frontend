@@ -245,7 +245,7 @@ class TenantContextCoordinator(
         }
 
         val userId = userContext.userId
-        val canSwitch = userContext.hasMultipleCompanies
+        val canSwitch = userContext.hasSwitchTargets
 
         val key =
             TenantRequestKey(
@@ -527,7 +527,7 @@ class TenantContextCoordinator(
             }
 
             val validUserContext = accessManager.currentUserContext() ?: userContext
-            val canSwitch = validUserContext?.hasMultipleCompanies ?: false
+            val canSwitch = validUserContext?.hasSwitchTargets ?: false
 
             when (result) {
                 is NetworkResult.Success -> {
@@ -858,7 +858,7 @@ class TenantContextCoordinator(
     ) {
         val expiredContext = context.withSupportGrantExpiredLocally()
         val userContext = accessManager.currentUserContext()
-        val canSwitch = userContext?.hasMultipleCompanies ?: false
+        val canSwitch = userContext?.hasSwitchTargets ?: false
         val newState =
             when {
                 context.companyStatus == CompanyStatus.RESTRICTED ->

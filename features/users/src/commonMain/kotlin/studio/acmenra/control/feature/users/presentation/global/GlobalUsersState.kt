@@ -14,8 +14,8 @@ import studio.acmenra.control.core.ui.generated.resources.users_validation_date_
 import studio.acmenra.control.core.ui.generated.resources.users_validation_email_invalid
 import studio.acmenra.control.core.ui.generated.resources.users_validation_full_name_required
 import studio.acmenra.control.core.ui.notice.Notice
+import studio.acmenra.control.core.ui.time.CalendarDateValidationResult
 import studio.acmenra.control.feature.users.domain.model.CompanyPickerItem
-import studio.acmenra.control.feature.users.domain.model.DateValidationResult
 import studio.acmenra.control.feature.users.domain.model.FirstLoginFilter
 import studio.acmenra.control.feature.users.domain.model.GlobalAccountStatusFilter
 import studio.acmenra.control.feature.users.domain.model.GlobalMembershipItem
@@ -54,6 +54,7 @@ data class CreateGlobalAccountFormState(
     val globalPermissions: Set<GlobalPermission> = emptySet(),
     val includeInitialMembership: Boolean = false,
     val selectedCompanyId: String? = null,
+    val selectedCompanyTimezone: String? = null,
     val memberFullName: String = "",
     val memberPosition: String = "",
     val memberPermanent: Boolean = true,
@@ -84,15 +85,15 @@ data class CreateGlobalAccountFormState(
                 MembershipDateCodec.validateEditableDate(
                     input = memberExpiresAtInput,
                     isPermanent = memberPermanent,
-                    businessTimezone = null,
+                    businessTimezone = selectedCompanyTimezone,
                     initialExpiresAt = null,
                     isEdit = false,
                 )
             ) {
-                is DateValidationResult.Valid -> null
-                DateValidationResult.Empty -> Res.string.users_validation_date_required
-                DateValidationResult.InvalidFormat -> Res.string.users_validation_date_format
-                DateValidationResult.InPast -> Res.string.users_validation_date_past
+                is CalendarDateValidationResult.Valid -> null
+                CalendarDateValidationResult.Empty -> Res.string.users_validation_date_required
+                CalendarDateValidationResult.InvalidFormat -> Res.string.users_validation_date_format
+                CalendarDateValidationResult.InPast -> Res.string.users_validation_date_past
             }
         }
 
@@ -158,6 +159,8 @@ data class GlobalMembershipFormState(
     val businessTimezone: String? = null,
     val initialExpiresAt: LocalDate? = null,
     val permissions: Set<TenantPermission> = TenantPermissionCatalog.OBSERVER_PERMISSIONS,
+    val isExpiredMembership: Boolean = false,
+    val isEmployeeLimitReached: Boolean = false,
     val showFullNameError: Boolean = false,
     val showExpiresAtError: Boolean = false,
     val idempotencyKey: String = generateUsersIdempotencyKey(),
@@ -165,6 +168,12 @@ data class GlobalMembershipFormState(
     val errorRes: StringResource? = null,
 ) {
     val isEdit: Boolean get() = editingCompanyId != null
+
+    val isTermLockedByEmployeeLimit: Boolean
+        get() = isEdit && isExpiredMembership && isEmployeeLimitReached
+
+    val termEnabled: Boolean
+        get() = !isTermLockedByEmployeeLimit
 
     val rawFullNameErrorRes: StringResource?
         get() = if (fullName.trim().isEmpty()) Res.string.users_validation_full_name_required else null
@@ -180,10 +189,10 @@ data class GlobalMembershipFormState(
                     isEdit = isEdit,
                 )
             ) {
-                is DateValidationResult.Valid -> null
-                DateValidationResult.Empty -> Res.string.users_validation_date_required
-                DateValidationResult.InvalidFormat -> Res.string.users_validation_date_format
-                DateValidationResult.InPast -> Res.string.users_validation_date_past
+                is CalendarDateValidationResult.Valid -> null
+                CalendarDateValidationResult.Empty -> Res.string.users_validation_date_required
+                CalendarDateValidationResult.InvalidFormat -> Res.string.users_validation_date_format
+                CalendarDateValidationResult.InPast -> Res.string.users_validation_date_past
             }
 
     val fullNameErrorRes: StringResource?

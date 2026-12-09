@@ -4,7 +4,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.LocalDate
 import studio.acmenra.control.core.access.data.model.AccessRestrictionDto
-import studio.acmenra.control.core.access.data.model.CompanyBriefDto
 import studio.acmenra.control.core.access.domain.model.AccessOrigin
 import studio.acmenra.control.core.access.domain.model.CompanyStatus
 import studio.acmenra.control.core.access.domain.model.GlobalPermission
@@ -37,6 +36,7 @@ import studio.acmenra.control.feature.users.data.model.UserAccountDto
 import studio.acmenra.control.feature.users.data.model.UserHistoryEventDto
 import studio.acmenra.control.feature.users.data.model.UserHistoryPageResponseDto
 import studio.acmenra.control.feature.users.data.model.VendorCompaniesResponseDto
+import studio.acmenra.control.feature.users.data.model.VendorCompanyPickerDto
 import studio.acmenra.control.feature.users.domain.model.AccountFreezeCatalog
 import studio.acmenra.control.feature.users.domain.model.AccountStatus
 import studio.acmenra.control.feature.users.domain.model.CompanyPickerItem
@@ -65,6 +65,7 @@ class MockUsersDataStore {
         val name: String,
         val status: CompanyStatus,
         val businessTimezone: String,
+        val maxEmployees: Int = 30,
     )
 
     private data class MockUser(
@@ -112,9 +113,11 @@ class MockUsersDataStore {
 
     private val companies =
         linkedMapOf(
-            "comp_1" to MockCompany("comp_1", "Амбер Логистика", CompanyStatus.ACTIVE, "Europe/Moscow"),
-            "comp_2" to MockCompany("comp_2", "Северная Кухня", CompanyStatus.ACTIVE, "Asia/Yekaterinburg"),
-            "comp_3" to MockCompany("comp_3", "ТехноСклад", CompanyStatus.RESTRICTED, "UTC"),
+            "comp_1" to
+                MockCompany("comp_1", "Амбер Логистика", CompanyStatus.ACTIVE, "Europe/Moscow", maxEmployees = 30),
+            "comp_2" to
+                MockCompany("comp_2", "Северная Кухня", CompanyStatus.ACTIVE, "Asia/Yekaterinburg", maxEmployees = 25),
+            "comp_3" to MockCompany("comp_3", "ТехноСклад", CompanyStatus.RESTRICTED, "UTC", maxEmployees = 10),
         )
 
     private val users =
@@ -318,6 +321,16 @@ class MockUsersDataStore {
 
     private val idempotencyStore = mutableMapOf<String, Pair<String, Any>>()
 
+    suspend fun setCompanyMaxEmployees(
+        companyId: String,
+        maxEmployees: Int,
+    ) {
+        mutex.withLock {
+            val existing = companies[companyId] ?: return@withLock
+            companies[companyId] = existing.copy(maxEmployees = maxEmployees.coerceAtLeast(1))
+        }
+    }
+
     suspend fun syncExternalCompanies(externalCompanies: List<CompanyPickerItem>) {
         if (externalCompanies.isEmpty()) return
         mutex.withLock {
@@ -328,6 +341,12 @@ class MockUsersDataStore {
                         companyNameHint = ext.name,
                         statusHint = ext.status,
                     )
+                    val existing = companies[ext.id] ?: return@forEach
+                    companies[ext.id] =
+                        existing.copy(
+                            businessTimezone = ext.businessTimezone ?: existing.businessTimezone,
+                            maxEmployees = ext.maxEmployees ?: existing.maxEmployees,
+                        )
                 }
             }
         }
@@ -354,6 +373,8 @@ class MockUsersDataStore {
                 CompanyUsersResponseDto(
                     companyId = company.id,
                     businessTimezone = company.businessTimezone,
+                    activeEmployeesCount = activeEmployeesCount(companyId),
+                    maxEmployees = company.maxEmployees,
                     members = memberDtos,
                     activeSupportGrants = grantDtos,
                 ),
@@ -397,6 +418,9 @@ class MockUsersDataStore {
                 if (memberships.any { it.companyId == companyId && it.userId == existingUser.userId }) {
                     return@withLock error(409, "ALREADY_IN_COMPANY", "User is already a member")
                 }
+                if (isEmployeeLimitReached(companyId)) {
+                    return@withLock error(409, "EMPLOYEE_LIMIT_REACHED", "Company employee limit reached")
+                }
                 val newMembership =
                     MockMembership(
                         userId = existingUser.userId,
@@ -425,6 +449,10 @@ class MockUsersDataStore {
                     )
                 idempotencyStore[opKey] = payloadSignature to response
                 return@withLock response
+            }
+
+            if (isEmployeeLimitReached(companyId)) {
+                return@withLock error(409, "EMPLOYEE_LIMIT_REACHED", "Company employee limit reached")
             }
 
             val newUserId = "usr_${++nextUserSeq}"
@@ -523,6 +551,13 @@ class MockUsersDataStore {
                 } else {
                     membership.position
                 }
+
+            val wasExpired =
+                membership.manualState == MembershipManualState.ACTIVE && isMembershipExpired(membership.expiresAt)
+            val becomesNonExpired = !isMembershipExpired(nextExpiresAt)
+            if (wasExpired && becomesNonExpired && isEmployeeLimitReached(companyId)) {
+                return@withLock error(409, "EMPLOYEE_LIMIT_REACHED", "Company employee limit reached")
+            }
 
             if (isLastCompanyAdminCandidate(user, membership) &&
                 (TenantPermission.USERS_MANAGE !in nextPerms || nextExpiresAt != null)
@@ -655,6 +690,10 @@ class MockUsersDataStore {
                 memberships.firstOrNull { it.companyId == companyId && it.userId == userId }
                     ?: return@withLock notFound("USER_NOT_FOUND", "Membership not found")
 
+            if (membership.manualState != MembershipManualState.ACTIVE && isEmployeeLimitReached(companyId)) {
+                return@withLock error(409, "EMPLOYEE_LIMIT_REACHED", "Company employee limit reached")
+            }
+
             membership.manualState = MembershipManualState.ACTIVE
             recordHistory(actor, companyId, userId, "MEMBERSHIP_RESUMED", "Членство возобновлено")
             NetworkResult.Success(toCompanyMemberDto(user, membership))
@@ -709,7 +748,16 @@ class MockUsersDataStore {
                     .filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }
                     .sortedBy { it.name.lowercase() }
                     .take(limit.coerceIn(1, 100))
-                    .map { CompanyBriefDto(id = it.id, name = it.name, status = it.status) }
+                    .map {
+                        VendorCompanyPickerDto(
+                            id = it.id,
+                            name = it.name,
+                            status = it.status,
+                            activeEmployeesCount = activeEmployeesCount(it.id),
+                            maxEmployees = it.maxEmployees,
+                            businessTimezone = it.businessTimezone,
+                        )
+                    }
             NetworkResult.Success(VendorCompaniesResponseDto(items = items))
         }
 
@@ -848,6 +896,9 @@ class MockUsersDataStore {
                 }
                 if (initial.fullName.trim().isEmpty()) {
                     return@withLock error(422, "VALIDATION_ERROR", "Initial membership full_name is required")
+                }
+                if (isEmployeeLimitReached(initial.companyId)) {
+                    return@withLock error(409, "EMPLOYEE_LIMIT_REACHED", "Company employee limit reached")
                 }
             }
 
@@ -1026,6 +1077,9 @@ class MockUsersDataStore {
             if (fullName.isEmpty()) {
                 return@withLock error(422, "VALIDATION_ERROR", "full_name is required")
             }
+            if (isEmployeeLimitReached(request.companyId)) {
+                return@withLock error(409, "EMPLOYEE_LIMIT_REACHED", "Company employee limit reached")
+            }
             val perms =
                 TenantPermissionCatalog.normalizeWithDependencies(
                     parseTenantPermissions(request.tenantPermissions),
@@ -1157,9 +1211,9 @@ class MockUsersDataStore {
             val company =
                 companies[request.companyId] ?: return@withLock notFound("COMPANY_NOT_FOUND", "Company not found")
             if (request.allowBillingOverride &&
-                GlobalPermission.COMPANIES_MANAGE !in actor.actorGlobalPermissions
+                GlobalPermission.COMPANIES_FREEZE !in actor.actorGlobalPermissions
             ) {
-                return@withLock error(403, "PERMISSION_DENIED", "COMPANIES_MANAGE is required for billing override")
+                return@withLock error(403, "PERMISSION_DENIED", "COMPANIES_FREEZE is required for billing override")
             }
             if (supportGrants.any {
                     it.userId == userId && it.companyId == request.companyId && it.status == SupportGrantStatus.ACTIVE
@@ -1210,9 +1264,9 @@ class MockUsersDataStore {
 
             if (request.allowBillingOverride != null &&
                 request.allowBillingOverride != grant.allowBillingOverride &&
-                GlobalPermission.COMPANIES_MANAGE !in actor.actorGlobalPermissions
+                GlobalPermission.COMPANIES_FREEZE !in actor.actorGlobalPermissions
             ) {
-                return@withLock error(403, "PERMISSION_DENIED", "COMPANIES_MANAGE is required for billing override")
+                return@withLock error(403, "PERMISSION_DENIED", "COMPANIES_FREEZE is required for billing override")
             }
 
             request.mode?.let { grant.mode = it }
@@ -1250,6 +1304,17 @@ class MockUsersDataStore {
             recordHistory(actor, grant.companyId, userId, "SUPPORT_GRANT_REVOKED", "Отозван SupportGrant $grantId")
             NetworkResult.Success(Unit, statusCode = 204)
         }
+
+    private fun isActiveEmployeeMembership(membership: MockMembership): Boolean =
+        membership.manualState == MembershipManualState.ACTIVE && !isMembershipExpired(membership.expiresAt)
+
+    private fun activeEmployeesCount(companyId: String): Int =
+        memberships.count { it.companyId == companyId && isActiveEmployeeMembership(it) }
+
+    private fun isEmployeeLimitReached(companyId: String): Boolean {
+        val company = companies[companyId] ?: return false
+        return activeEmployeesCount(companyId) >= company.maxEmployees
+    }
 
     private fun isMembershipExpired(expiresAt: String?): Boolean {
         val parsed = MembershipDateCodec.parseOrNull(expiresAt) ?: return false
@@ -1308,7 +1373,7 @@ class MockUsersDataStore {
                 else -> DerivedMembershipState.ACTIVE
             }
         val origins = linkedSetOf(AccessOrigin.DIRECT_MEMBERSHIP)
-        if (user.globalPermissions.contains(GlobalPermission.COMPANIES_MANAGE)) {
+        if (user.globalPermissions.any { it in GlobalPermission.COMPANY_DASHBOARD_PERMISSIONS }) {
             origins.add(AccessOrigin.VENDOR_GLOBAL)
         }
         if (supportGrants.any {
@@ -1382,6 +1447,8 @@ class MockUsersDataStore {
             isExpired = isExpired,
             expiresAt = membership.expiresAt,
             businessTimezone = company.businessTimezone,
+            activeEmployeesCount = activeEmployeesCount(company.id),
+            maxEmployees = company.maxEmployees,
             tenantPermissions = membership.tenantPermissions,
         )
     }

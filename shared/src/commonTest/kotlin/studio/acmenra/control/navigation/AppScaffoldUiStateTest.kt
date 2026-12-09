@@ -130,7 +130,7 @@ class AppScaffoldUiStateTest {
         val globalContext =
             createGlobalContext(
                 canBrowseAllCompanies = true,
-                globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE),
+                globalPermissions = setOf(GlobalPermission.COMPANIES_CREATE),
             )
         val tenantState = TenantContextState.NotSelected
 
@@ -187,5 +187,48 @@ class AppScaffoldUiStateTest {
         assertTrue(uiState.isOnGlobalUsers)
         assertTrue(uiState.isVendorMode)
         assertEquals(listOf(AppNavigationItem.GlobalUsers), uiState.visibleItems)
+    }
+
+    @Test
+    fun testAppScaffoldUiStateForContractorWithMonitorOnly() {
+        val contractor =
+            GlobalUserContext(
+                userId = "u_contractor",
+                serverTime = Instant.fromEpochMilliseconds(0),
+                globalPermissions = setOf(GlobalPermission.COMPANIES_MONITOR),
+                defaultCompanyId = null,
+                canBrowseAllCompanies = false,
+                memberCompanies = listOf(CompanyBrief("c1", "Acme Corp", CompanyStatus.ACTIVE)),
+            )
+
+        val dashboardDestination =
+            NavDestinationBuilder(
+                navigator = ComposeNavigator(),
+                route = CompaniesDashboardRoute::class,
+                typeMap = emptyMap(),
+            ).build()
+
+        val dashboardUiState =
+            calculateAppScaffoldUiState(
+                globalContext = contractor,
+                tenantState = TenantContextState.NotSelected,
+                destination = dashboardDestination,
+                items = AppNavigationItem.DEFAULT_ITEMS,
+            )
+
+        assertTrue(dashboardUiState.isOnVendorDashboard)
+        assertTrue(dashboardUiState.canSwitch)
+        assertEquals(listOf(AppNavigationItem.CompaniesDashboard), dashboardUiState.visibleItems)
+
+        val eventsUiState =
+            calculateAppScaffoldUiState(
+                globalContext = contractor,
+                tenantState = TenantContextState.Authorized(createAuthorizedContext()),
+                destination = null,
+                items = AppNavigationItem.DEFAULT_ITEMS,
+            )
+
+        assertFalse(eventsUiState.isOnVendorDashboard)
+        assertTrue(eventsUiState.canSwitch)
     }
 }

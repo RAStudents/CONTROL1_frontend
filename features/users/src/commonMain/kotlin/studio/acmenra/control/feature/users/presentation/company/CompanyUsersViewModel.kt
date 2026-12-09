@@ -14,6 +14,7 @@ import studio.acmenra.control.core.access.domain.usecase.ObserveTenantContextUse
 import studio.acmenra.control.core.network.model.NetworkError
 import studio.acmenra.control.core.network.model.NetworkResult
 import studio.acmenra.control.core.ui.generated.resources.Res
+import studio.acmenra.control.core.ui.generated.resources.users_error_employee_limit_reached
 import studio.acmenra.control.core.ui.generated.resources.users_notice_attached_existing
 import studio.acmenra.control.core.ui.generated.resources.users_notice_created_new
 import studio.acmenra.control.core.ui.generated.resources.users_notice_removed
@@ -28,6 +29,7 @@ import studio.acmenra.control.feature.users.domain.model.CompanyRoleFilter
 import studio.acmenra.control.feature.users.domain.model.CompanyStateFilter
 import studio.acmenra.control.feature.users.domain.model.CompanyUsersFilter
 import studio.acmenra.control.feature.users.domain.model.CreateCompanyMemberRequest
+import studio.acmenra.control.feature.users.domain.model.DerivedMembershipState
 import studio.acmenra.control.feature.users.domain.model.FirstLoginFilter
 import studio.acmenra.control.feature.users.domain.model.GrantTermFilter
 import studio.acmenra.control.feature.users.domain.model.MembershipCreationOutcome
@@ -227,6 +229,12 @@ class CompanyUsersViewModel(
     fun onOpenAddMemberForm() {
         val current = _state.value
         if (!current.canManageUsers) return
+        if (current.isAtOrOverEmployeeLimit) {
+            _state.update {
+                it.copy(notices = it.notices + Notice.error(Res.string.users_error_employee_limit_reached))
+            }
+            return
+        }
         val defaultPerms =
             TenantPermissionCatalog.applyPreset(TenantRolePreset.OBSERVER, current.grantablePermissions)
         _state.update {
@@ -268,6 +276,8 @@ class CompanyUsersViewModel(
                         initialIsPermanent = member.isPermanent,
                         initialExpiresAt = member.expiresAt,
                         initialPermissions = member.tenantPermissions,
+                        isExpiredMembership = member.effectiveState == DerivedMembershipState.EXPIRED,
+                        isEmployeeLimitReached = current.isAtOrOverEmployeeLimit,
                     ),
             )
         }
@@ -320,7 +330,7 @@ class CompanyUsersViewModel(
     fun onMemberFormPermanentChanged(isPermanent: Boolean) {
         _state.update { current ->
             val form = current.memberForm ?: return@update current
-            if (form.isSelf) return@update current
+            if (!form.termEnabled) return@update current
             current.copy(
                 memberForm =
                     form.copy(
@@ -337,7 +347,7 @@ class CompanyUsersViewModel(
     fun onMemberFormExpiresAtChanged(input: String) {
         _state.update { current ->
             val form = current.memberForm ?: return@update current
-            if (form.isSelf) return@update current
+            if (!form.termEnabled) return@update current
             current.copy(
                 memberForm =
                     form.copy(
@@ -439,6 +449,21 @@ class CompanyUsersViewModel(
         }
 
         val expiresAt = if (form.isPermanent) null else MembershipDateCodec.parseOrNull(form.expiresAtInput)
+        val wouldReactivateExpiredByTerm =
+            form.isEdit &&
+                !form.isSelf &&
+                form.isExpiredMembership &&
+                current.isAtOrOverEmployeeLimit &&
+                (
+                    form.isPermanent ||
+                        (expiresAt != null && expiresAt >= MembershipDateCodec.minAllowedDate(current.businessTimezone))
+                )
+        if ((!form.isEdit && current.isAtOrOverEmployeeLimit) || wouldReactivateExpiredByTerm) {
+            _state.update {
+                it.copy(memberForm = form.copy(errorRes = Res.string.users_error_employee_limit_reached))
+            }
+            return
+        }
         _state.update { it.copy(memberForm = form.copy(isSubmitting = true, errorRes = null)) }
 
         viewModelScope.launch {
@@ -751,6 +776,12 @@ class CompanyUsersViewModel(
         val current = _state.value
         if (!current.canManageUsers || current.isMutating) return
         if (current.currentUserId != null && current.currentUserId == member.userId) return
+        if (current.isAtOrOverEmployeeLimit) {
+            _state.update {
+                it.copy(notices = it.notices + Notice.error(Res.string.users_error_employee_limit_reached))
+            }
+            return
+        }
         _state.update { it.copy(isMutating = true) }
 
         viewModelScope.launch {
@@ -820,6 +851,8 @@ class CompanyUsersViewModel(
                                 isLoading = false,
                                 initialLoadError = false,
                                 businessTimezone = snapshot.businessTimezone,
+                                activeEmployeesCount = snapshot.activeEmployeesCount,
+                                maxEmployees = snapshot.maxEmployees,
                                 members = snapshot.members,
                                 activeSupportGrants = snapshot.activeSupportGrants,
                                 selectedUserId = preservedSelected,

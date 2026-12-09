@@ -9,30 +9,41 @@ import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class TenantAccessValidatorTest {
-    private fun createUser(globalPermissions: Set<GlobalPermission> = emptySet()): GlobalUserContext =
+    private fun createUser(
+        globalPermissions: Set<GlobalPermission> = emptySet(),
+        canBrowseAllCompanies: Boolean = false,
+    ): GlobalUserContext =
         GlobalUserContext(
             userId = "u1",
             serverTime = Instant.fromEpochMilliseconds(0),
             globalPermissions = globalPermissions,
             defaultCompanyId = "c1",
-            canBrowseAllCompanies = false,
+            canBrowseAllCompanies = canBrowseAllCompanies,
             memberCompanies = emptyList(),
         )
 
     @Test
-    fun testVendorWithCompaniesManageIsValid() {
-        val vendor = createUser(globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE))
-        val isRogue =
-            TenantAccessValidator.isRogueVendorOrigin(
-                activeOrigins = setOf(AccessOrigin.VENDOR_GLOBAL),
-                userContext = vendor,
-            )
-        assertEquals(false, isRogue)
+    fun testVendorWithCompanyDashboardPermissionsOrBrowseAllIsValid() {
+        GlobalPermission.COMPANY_DASHBOARD_PERMISSIONS.forEach { perm ->
+            val actor = createUser(globalPermissions = setOf(perm))
+            val isRogue =
+                TenantAccessValidator.isRogueVendorOrigin(
+                    activeOrigins = setOf(AccessOrigin.VENDOR_GLOBAL),
+                    userContext = actor,
+                )
+            assertEquals(false, isRogue)
+        }
+
+        val browseAllOnly = createUser(canBrowseAllCompanies = true)
+        assertEquals(
+            OriginVerdict.VALID,
+            TenantAccessValidator.verdict(setOf(AccessOrigin.VENDOR_GLOBAL), browseAllOnly),
+        )
     }
 
     @Test
-    fun testVendorWithoutCompaniesManageIsRogue() {
-        val nonVendor = createUser(globalPermissions = emptySet())
+    fun testVendorWithoutCompanyPermissionsIsRogue() {
+        val nonVendor = createUser(globalPermissions = setOf(GlobalPermission.GLOBAL_USERS_MANAGE))
         val isRogue =
             TenantAccessValidator.isRogueVendorOrigin(
                 activeOrigins = setOf(AccessOrigin.VENDOR_GLOBAL),
@@ -42,7 +53,7 @@ class TenantAccessValidatorTest {
     }
 
     @Test
-    fun testDirectMembershipWithVendorGlobalIsValidEvenWithoutCompaniesManage() {
+    fun testDirectMembershipWithVendorGlobalIsValidEvenWithoutCompanyPermissions() {
         val regularUser = createUser(globalPermissions = emptySet())
         val isRogue =
             TenantAccessValidator.isRogueVendorOrigin(
@@ -64,7 +75,7 @@ class TenantAccessValidatorTest {
 
     @Test
     fun testVerdictDistinguishesValidRogueAndNeedsGlobal() {
-        val vendor = createUser(globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE))
+        val vendor = createUser(globalPermissions = setOf(GlobalPermission.COMPANIES_CREATE))
         val regular = createUser(globalPermissions = emptySet())
 
         assertEquals(

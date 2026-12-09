@@ -58,7 +58,7 @@ class UsersMockEnvironmentAndInvariantsTest {
             actorGlobalPermissions =
                 setOf(
                     GlobalPermission.GLOBAL_USERS_MANAGE,
-                    GlobalPermission.COMPANIES_MANAGE,
+                    GlobalPermission.COMPANIES_FREEZE,
                 ),
             actorTenantPermissions = TenantPermission.entries.toSet(),
         )
@@ -254,13 +254,13 @@ class UsersMockEnvironmentAndInvariantsTest {
             val pickerCompanies = (customRemote.getVendorCompanies() as NetworkResult.Success).data.items
             assertTrue(pickerCompanies.any { it.id == realBackendId && it.name == "Real Client Co" })
 
-            // 8. GlobalPermission anti-escalation: GLOBAL_USERS_MANAGE without COMPANIES_MANAGE cannot grant COMPANIES_MANAGE
+            // 8. GlobalPermission anti-escalation: GLOBAL_USERS_MANAGE without COMPANIES_FREEZE cannot grant COMPANIES_FREEZE
             val escalateGlobal =
                 externalRemote.updateGlobalUser(
                     userId = "usr_admin_1",
                     request =
                         UpdateGlobalUserRequestDto(
-                            globalPermissions = listOf(GlobalPermission.COMPANIES_MANAGE.name),
+                            globalPermissions = listOf(GlobalPermission.COMPANIES_FREEZE.name),
                         ),
                 )
             val escalateErr = assertNotNull((escalateGlobal as? NetworkResult.Failure)?.error as? NetworkError.Http)

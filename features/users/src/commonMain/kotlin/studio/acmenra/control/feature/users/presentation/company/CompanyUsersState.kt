@@ -11,12 +11,13 @@ import studio.acmenra.control.core.ui.generated.resources.users_validation_email
 import studio.acmenra.control.core.ui.generated.resources.users_validation_full_name_required
 import studio.acmenra.control.core.ui.generated.resources.users_validation_transfer_same_email
 import studio.acmenra.control.core.ui.notice.Notice
+import studio.acmenra.control.core.ui.time.CalendarDateValidationResult
 import studio.acmenra.control.feature.users.domain.model.CompanyGrantsFilter
 import studio.acmenra.control.feature.users.domain.model.CompanyMemberItem
 import studio.acmenra.control.feature.users.domain.model.CompanySupportGrantItem
 import studio.acmenra.control.feature.users.domain.model.CompanyUsersFilter
 import studio.acmenra.control.feature.users.domain.model.CompanyUsersFilterEngine
-import studio.acmenra.control.feature.users.domain.model.DateValidationResult
+import studio.acmenra.control.feature.users.domain.model.DerivedMembershipState
 import studio.acmenra.control.feature.users.domain.model.MembershipDateCodec
 import studio.acmenra.control.feature.users.domain.model.MembershipManualState
 import studio.acmenra.control.feature.users.domain.model.TenantPermissionCatalog
@@ -63,6 +64,8 @@ data class CompanyMemberFormState(
     val initialIsPermanent: Boolean = true,
     val initialExpiresAt: LocalDate? = null,
     val initialPermissions: Set<TenantPermission> = TenantPermissionCatalog.OBSERVER_PERMISSIONS,
+    val isExpiredMembership: Boolean = false,
+    val isEmployeeLimitReached: Boolean = false,
     val showEmailError: Boolean = false,
     val showFullNameError: Boolean = false,
     val showExpiresAtError: Boolean = false,
@@ -72,6 +75,12 @@ data class CompanyMemberFormState(
     val errorRes: StringResource? = null,
 ) {
     val isEdit: Boolean get() = editingUserId != null
+
+    val isTermLockedByEmployeeLimit: Boolean
+        get() = isEdit && isExpiredMembership && isEmployeeLimitReached
+
+    val termEnabled: Boolean
+        get() = !isSelf && !isTermLockedByEmployeeLimit
 
     val canTransferFromForm: Boolean
         get() = isEdit && !isSelf && manualState != MembershipManualState.SUSPENDED
@@ -115,10 +124,10 @@ data class CompanyMemberFormState(
                     isEdit = isEdit,
                 )
             ) {
-                is DateValidationResult.Valid -> null
-                DateValidationResult.Empty -> Res.string.users_validation_date_required
-                DateValidationResult.InvalidFormat -> Res.string.users_validation_date_format
-                DateValidationResult.InPast -> Res.string.users_validation_date_past
+                is CalendarDateValidationResult.Valid -> null
+                CalendarDateValidationResult.Empty -> Res.string.users_validation_date_required
+                CalendarDateValidationResult.InvalidFormat -> Res.string.users_validation_date_format
+                CalendarDateValidationResult.InPast -> Res.string.users_validation_date_past
             }
 
     val emailErrorRes: StringResource?
@@ -184,6 +193,8 @@ data class CompanyUsersState(
     val isMutating: Boolean = false,
     val activeTab: CompanyUsersTab = CompanyUsersTab.MEMBERS,
     val detailTab: CompanyDetailTab = CompanyDetailTab.PROFILE,
+    val activeEmployeesCount: Int? = null,
+    val maxEmployees: Int? = null,
     val members: List<CompanyMemberItem> = emptyList(),
     val activeSupportGrants: List<CompanySupportGrantItem> = emptyList(),
     val filter: CompanyUsersFilter = CompanyUsersFilter(),
@@ -210,4 +221,10 @@ data class CompanyUsersState(
 
     val selectedMember: CompanyMemberItem?
         get() = selectedUserId?.let { id -> members.firstOrNull { it.userId == id } }
+
+    val resolvedActiveEmployeesCount: Int
+        get() = activeEmployeesCount ?: members.count { it.effectiveState == DerivedMembershipState.ACTIVE }
+
+    val isAtOrOverEmployeeLimit: Boolean
+        get() = maxEmployees != null && resolvedActiveEmployeesCount >= maxEmployees
 }

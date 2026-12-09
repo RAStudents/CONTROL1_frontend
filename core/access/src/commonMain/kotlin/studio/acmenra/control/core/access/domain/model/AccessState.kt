@@ -110,3 +110,32 @@ sealed interface RoutePermissionRequirement {
         }
     }
 }
+
+sealed interface GlobalPermissionRequirement {
+    data class Single(
+        val permission: GlobalPermission,
+    ) : GlobalPermissionRequirement
+
+    data class AllOf(
+        val permissions: Set<GlobalPermission>,
+    ) : GlobalPermissionRequirement {
+        init {
+            require(permissions.isNotEmpty()) { "AllOf requires at least one global permission." }
+        }
+    }
+
+    data class AnyOf(
+        val permissions: Set<GlobalPermission>,
+    ) : GlobalPermissionRequirement {
+        init {
+            require(permissions.isNotEmpty()) { "AnyOf requires at least one global permission." }
+        }
+    }
+
+    fun isSatisfiedBy(permissions: Set<GlobalPermission>): Boolean =
+        when (this) {
+            is Single -> permission in permissions
+            is AllOf -> permissions.containsAll(this.permissions)
+            is AnyOf -> this.permissions.any { it in permissions }
+        }
+}

@@ -20,7 +20,8 @@ class DevicesDtoMapperTest {
                     listOf(
                         DeviceItemDto("dev_1", "loc_1", "uuid-1", "Камера 1", "ONLINE_OK"),
                         DeviceItemDto("dev_2", "loc_1", "uuid-2", "Камера 2", "ERROR"),
-                        DeviceItemDto("dev_3", "loc_1", "uuid-3", "Камера 3", "FUTURE_STATUS"),
+                        DeviceItemDto("dev_3", "loc_1", "uuid-3", "Камера 3", "WARNING"),
+                        DeviceItemDto("dev_4", "loc_1", "uuid-4", "Камера 4", "FUTURE_STATUS"),
                     ),
             )
 
@@ -28,7 +29,8 @@ class DevicesDtoMapperTest {
         assertEquals(1, domain.locations.size)
         assertEquals(DeviceStatus.ONLINE_OK, domain.devices[0].status)
         assertEquals(DeviceStatus.ERROR, domain.devices[1].status)
-        assertEquals(DeviceStatus.UNKNOWN, domain.devices[2].status)
+        assertEquals(DeviceStatus.WARNING, domain.devices[2].status)
+        assertEquals(DeviceStatus.UNKNOWN, domain.devices[3].status)
         assertEquals("loc_1:uuid-1", domain.devices[0].compositeId)
     }
 

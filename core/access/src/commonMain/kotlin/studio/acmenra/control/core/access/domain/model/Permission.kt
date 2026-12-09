@@ -8,11 +8,28 @@ enum class GlobalPermission {
     @SerialName("COMPANIES_MONITOR")
     COMPANIES_MONITOR,
 
-    @SerialName("COMPANIES_MANAGE")
-    COMPANIES_MANAGE,
+    @SerialName("COMPANIES_CREATE")
+    COMPANIES_CREATE,
+
+    @SerialName("COMPANIES_UPDATE")
+    COMPANIES_UPDATE,
+
+    @SerialName("COMPANIES_FREEZE")
+    COMPANIES_FREEZE,
 
     @SerialName("GLOBAL_USERS_MANAGE")
     GLOBAL_USERS_MANAGE,
+    ;
+
+    companion object {
+        val COMPANY_DASHBOARD_PERMISSIONS: Set<GlobalPermission> =
+            setOf(
+                COMPANIES_MONITOR,
+                COMPANIES_CREATE,
+                COMPANIES_UPDATE,
+                COMPANIES_FREEZE,
+            )
+    }
 }
 
 @Serializable

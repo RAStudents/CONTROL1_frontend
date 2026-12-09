@@ -436,7 +436,7 @@
     <string name="users_field_grant_permanent">Permanent SupportGrant</string>
     <string name="users_field_grant_expires_iso">Active until (DD.MM.YYYY)</string>
     <string name="users_field_billing_override">Allow billing override</string>
-    <string name="users_hint_billing_override_requires_companies_manage">Requires COMPANIES_MANAGE permission</string>
+    <string name="users_hint_billing_override_requires_companies_freeze">Requires COMPANIES_FREEZE permission</string>
     <string name="users_field_freeze_cause">Freeze cause</string>
     <string name="users_field_freeze_reason">Reason (required)</string>
     <string name="users_field_freeze_until">Active until (DD.MM.YYYY, optional)</string>
@@ -504,7 +504,9 @@
     <string name="perm_users_read">View employees</string>
     <string name="perm_users_manage">Manage employees</string>
     <string name="perm_global_companies_monitor">Monitor companies</string>
-    <string name="perm_global_companies_manage">Manage companies</string>
+    <string name="perm_global_companies_create">Create companies</string>
+    <string name="perm_global_companies_update">Edit companies</string>
+    <string name="perm_global_companies_freeze">Freeze companies</string>
     <string name="perm_global_users_manage">Manage users</string>
     <string name="perm_support_diagnostics">Device diagnostics</string>
     <string name="perm_support_restart">Restart device</string>
@@ -589,4 +591,97 @@
     <string name="users_label_no_global_permissions">No global rights</string>
     <string name="users_tab_companies_short">Companies</string>
     <string name="users_tab_grants_short">Grants</string>
+    <string name="users_error_employee_limit_reached">Company employee limit reached</string>
+    <string name="users_occupancy_counter">%1$d/%2$d</string>
+    <string name="users_occupancy_label">Seats: %1$d/%2$d</string>
+    <string name="users_banner_employee_limit_reached">Employee limit reached (%1$d/%2$d). Adding, resuming, and extending expired memberships are unavailable.</string>
+    <string name="users_hint_limit_blocks_action">Company employee limit reached</string>
+
+    <string name="devices_status_warning">Warning</string>
+
+    <string name="companies_action_create">Create</string>
+    <string name="companies_action_create_cd">Create company</string>
+    <string name="companies_action_refresh">Refresh</string>
+    <string name="companies_action_edit">Edit company</string>
+    <string name="companies_action_freeze">Freeze company</string>
+    <string name="companies_action_unfreeze">Unfreeze company</string>
+    <string name="companies_action_save">Save</string>
+    <string name="companies_action_cancel">Cancel</string>
+    <string name="companies_action_retry">Retry</string>
+    <string name="companies_action_close">Close</string>
+
+    <string name="companies_search_placeholder">Company name</string>
+    <string name="companies_filter_status_label">Status</string>
+    <string name="companies_filter_all">All</string>
+    <string name="companies_filter_critical">Critical</string>
+    <string name="companies_filter_warning">Warning</string>
+    <string name="companies_filter_expiring">Expiring</string>
+    <string name="companies_filter_expired">Expired</string>
+    <string name="companies_filter_inactive">Inactive</string>
+
+    <string name="companies_badge_frozen">Frozen</string>
+    <string name="companies_term_until">until: %1$s</string>
+    <string name="companies_term_expired">Expired: %1$s</string>
+    <string name="companies_term_permanent">Permanent</string>
+    <string name="companies_count_ratio">%1$d/%2$d</string>
+
+    <string name="companies_cd_error_devices">Error devices</string>
+    <string name="companies_cd_warning_devices">Warning devices</string>
+    <string name="companies_cd_unknown_devices">Unknown status devices</string>
+    <string name="companies_cd_online_devices">Online devices</string>
+    <string name="companies_cd_employees">Employees</string>
+
+    <string name="companies_empty_title">No companies available</string>
+    <string name="companies_empty_subtitle">Companies available for monitoring and management will appear here.</string>
+    <string name="companies_empty_filtered">No companies match the selected filters</string>
+    <string name="companies_error_load">Failed to load companies</string>
+    <string name="companies_polling_error">Failed to refresh company statuses</string>
+
+    <string name="companies_dialog_create_title">Create company</string>
+    <string name="companies_dialog_edit_title">Edit company</string>
+    <string name="companies_dialog_freeze_title">Freeze company</string>
+    <string name="companies_dialog_unfreeze_title">Unfreeze company?</string>
+    <string name="companies_dialog_unfreeze_body">Company "%1$s" will become active for all employees again.</string>
+
+    <string name="companies_field_name">Company name</string>
+    <string name="companies_field_timezone">Timezone</string>
+    <string name="companies_field_timezone_search">Search zone or +3</string>
+    <string name="companies_field_timezone_empty">No matching timezones</string>
+    <string name="companies_field_responsible_email">Responsible email</string>
+    <string name="companies_field_responsible_full_name">Responsible full name</string>
+    <string name="companies_field_responsible_position">Position</string>
+    <string name="companies_field_max_employees">Max employees</string>
+    <string name="companies_field_max_employees_supporting">min: 1</string>
+    <string name="companies_field_permanent">Permanent</string>
+    <string name="companies_field_expires_at">Active until</string>
+    <string name="companies_field_expires_hint">DD.MM.YYYY</string>
+    <string name="companies_field_active">Active</string>
+    <string name="companies_field_freeze_cause">Freeze reason</string>
+    <string name="companies_field_freeze_reason">Comment (required)</string>
+    <string name="companies_field_freeze_until">Block until (DD.MM.YYYY, optional)</string>
+    <string name="companies_field_freeze_contact">Support contact (optional)</string>
+
+    <string name="companies_validation_name_required">Enter company name</string>
+    <string name="companies_validation_timezone_required">Select a valid timezone</string>
+    <string name="companies_validation_email_invalid">Enter a valid Email</string>
+    <string name="companies_validation_full_name_required">Enter responsible full name</string>
+    <string name="companies_validation_max_employees">Enter an integer of at least 1</string>
+    <string name="companies_validation_date_required">Enter an end date or enable Permanent</string>
+    <string name="companies_validation_date_format">Invalid date (use DD.MM.YYYY or YYYY-MM-DD)</string>
+    <string name="companies_validation_date_past">End date cannot be in the past</string>
+    <string name="companies_validation_extend_to_activate">Extend the end date or enable Permanent to activate</string>
+    <string name="companies_validation_freeze_reason_required">Enter freeze comment</string>
+    <string name="companies_hint_unfreeze_requires_extend">The company term has expired. Extend the end date first via Edit before unfreezing.</string>
+
+    <string name="companies_error_account_frozen">Responsible user account is frozen</string>
+    <string name="companies_error_state_conflict">Operation conflicts with current company state</string>
+    <string name="companies_error_validation">Check the entered data</string>
+    <string name="companies_error_permission_denied">Insufficient permissions for this action</string>
+    <string name="companies_error_not_found">Company not found</string>
+    <string name="companies_error_generic">Failed to complete operation</string>
+
+    <string name="companies_notice_created">Company created</string>
+    <string name="companies_notice_updated">Company updated</string>
+    <string name="companies_notice_frozen">Company frozen</string>
+    <string name="companies_notice_unfrozen">Company unfrozen</string>
 </resources>

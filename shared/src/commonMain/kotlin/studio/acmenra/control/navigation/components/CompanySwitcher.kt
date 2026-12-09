@@ -58,7 +58,7 @@ fun DesktopCompanySelector(
     selectedCompanyId: String?,
     onSelectCompany: (String) -> Unit,
     modifier: Modifier = Modifier,
-    canBrowseAllCompanies: Boolean = false,
+    canOpenCompaniesDashboard: Boolean = false,
     onOpenFullDialog: (() -> Unit)? = null,
     onSelectAllCompanies: (() -> Unit)? = null,
     canManageGlobalUsers: Boolean = false,
@@ -130,7 +130,7 @@ fun DesktopCompanySelector(
             shape = RoundedCornerShape(AmberCorners.ExtraSmall),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            if (canBrowseAllCompanies && onSelectAllCompanies != null) {
+            if (canOpenCompaniesDashboard && onSelectAllCompanies != null) {
                 val isAllSelected = selectedCompanyId == null && !isGlobalUsersSelected
                 DropdownMenuItem(
                     text = {
@@ -187,7 +187,7 @@ fun DesktopCompanySelector(
                 )
             }
 
-            val hasVendorItems = canBrowseAllCompanies || canManageGlobalUsers
+            val hasVendorItems = canOpenCompaniesDashboard || canManageGlobalUsers
             if (onOpenFullDialog != null && (companies.size > DROPDOWN_MAX_ITEMS || hasVendorItems)) {
                 DropdownMenuItem(
                     text = {

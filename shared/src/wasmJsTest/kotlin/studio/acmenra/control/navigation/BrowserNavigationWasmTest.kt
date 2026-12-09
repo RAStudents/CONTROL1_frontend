@@ -7,6 +7,7 @@ import androidx.navigation.bindToBrowserNavigation
 import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
+import androidx.navigation.toRoute
 import kotlinx.browser.window
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -23,6 +24,8 @@ class BrowserNavigationWasmTest {
         navController.graph =
             navController.createGraph(startDestination = LoginRoute) {
                 composable<LoginRoute> {}
+                composable<CompanyEntryRoute> {}
+                composable<CompaniesDashboardRoute> {}
                 composable<EventsRoute> {}
                 composable<CompanyUsersRoute> {}
                 composable<GlobalUsersRoute> {}
@@ -131,6 +134,58 @@ class BrowserNavigationWasmTest {
             navController.navigateToGlobalUsers(userId = "usr-99")
             waitUntil(message = "Navigate to global users") {
                 navController.currentDestination?.hasRoute<GlobalUsersRoute>() == true
+            }
+
+            bindJob.cancel()
+        }
+
+    @Test
+    fun testCompanyEntryPreservesHashUntilResolvedToEvents() =
+        runTest {
+            val navController = createTestNavController()
+
+            val bindJob =
+                launch {
+                    navController.bindToBrowserNavigation { entry ->
+                        when {
+                            entry.destination.hasRoute<CompanyEntryRoute>() -> window.location.hash
+                            entry.destination.hasRoute<CompaniesDashboardRoute>() -> "#companies_dashboard"
+                            entry.destination.hasRoute<EventsRoute>() -> {
+                                val companyId = entry.toRoute<EventsRoute>().cleanCompanyId
+                                "#events?companyId=${companyId ?: "null"}"
+                            }
+                            entry.destination.hasRoute<LoginRoute>() -> "#login"
+                            else -> "#unknown"
+                        }
+                    }
+                }
+
+            waitUntil(message = "Initial login hash") {
+                window.location.hash == "#login" &&
+                    navController.currentDestination?.hasRoute<LoginRoute>() == true
+            }
+
+            navController.navigateToCompaniesDashboard()
+            waitUntil(message = "Navigate to companies dashboard") {
+                window.location.hash == "#companies_dashboard" &&
+                    navController.currentDestination?.hasRoute<CompaniesDashboardRoute>() == true
+            }
+
+            navController.navigateToCompanyEntry(companyId = "comp-9")
+            waitUntil(message = "CompanyEntryRoute preserves dashboard hash before resolving tab") {
+                window.location.hash == "#companies_dashboard" &&
+                    navController.currentDestination?.hasRoute<CompanyEntryRoute>() == true
+            }
+
+            navController.navigate(EventsRoute(companyId = "comp-9")) {
+                popUpTo<CompanyEntryRoute> {
+                    inclusive = true
+                }
+                launchSingleTop = true
+            }
+            waitUntil(message = "Resolved tab updates browser hash") {
+                window.location.hash == "#events?companyId=comp-9" &&
+                    navController.currentDestination?.hasRoute<EventsRoute>() == true
             }
 
             bindJob.cancel()

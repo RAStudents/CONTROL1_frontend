@@ -89,6 +89,9 @@ fun AppScaffold(
         val globalContext = (globalState as? GlobalAccessState.Ready)?.context
         val routeCompanyId =
             when {
+                destination.hasRoute<CompanyEntryRoute>() ->
+                    runCatching { backStackEntry?.toRoute<CompanyEntryRoute>()?.companyId }.getOrNull()
+
                 destination.hasRoute<EventsRoute>() ->
                     runCatching { backStackEntry?.toRoute<EventsRoute>()?.companyId }.getOrNull()
 
@@ -186,7 +189,8 @@ fun AppScaffold(
                                             canSwitch = uiState.canSwitch,
                                             companies = globalContext.memberCompanies,
                                             selectedCompanyId = effectiveSelectedCompanyId,
-                                            canBrowseAllCompanies = TenantAccessResolver.canBrowseAll(globalContext),
+                                            canOpenCompaniesDashboard =
+                                                TenantAccessResolver.canOpenCompaniesDashboard(globalContext),
                                             canManageGlobalUsers =
                                                 TenantAccessResolver.canManageGlobalUsers(
                                                     globalContext,
@@ -194,7 +198,7 @@ fun AppScaffold(
                                             isGlobalUsersSelected = uiState.isOnGlobalUsers,
                                             onSelectCompany = { companyId ->
                                                 if (companyId != effectiveSelectedCompanyId) {
-                                                    navController.navigateToEvents(companyId)
+                                                    navController.navigateToCompanyEntry(companyId)
                                                 }
                                             },
                                             onSelectAllCompanies = {
@@ -311,13 +315,13 @@ fun AppScaffold(
                 CompanySelectionDialog(
                     companies = globalContext.memberCompanies,
                     selectedCompanyId = effectiveSelectedCompanyId,
-                    canBrowseAllCompanies = TenantAccessResolver.canBrowseAll(globalContext),
+                    canOpenCompaniesDashboard = TenantAccessResolver.canOpenCompaniesDashboard(globalContext),
                     canManageGlobalUsers = TenantAccessResolver.canManageGlobalUsers(globalContext),
                     isGlobalUsersSelected = uiState.isOnGlobalUsers,
                     onSelectCompany = { companyId ->
                         isCompanyDialogOpen = false
                         if (companyId != effectiveSelectedCompanyId) {
-                            navController.navigateToEvents(companyId)
+                            navController.navigateToCompanyEntry(companyId)
                         }
                     },
                     onSelectAllCompanies = {

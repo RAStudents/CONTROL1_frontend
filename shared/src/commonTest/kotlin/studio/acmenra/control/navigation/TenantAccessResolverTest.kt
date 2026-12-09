@@ -39,10 +39,16 @@ class TenantAccessResolverTest {
             memberCompanies = memberCompanies,
             defaultCompanyId = defaultCompanyId,
             canBrowseAllCompanies = true,
-            globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE),
+            globalPermissions =
+                setOf(
+                    GlobalPermission.COMPANIES_MONITOR,
+                    GlobalPermission.COMPANIES_CREATE,
+                    GlobalPermission.COMPANIES_UPDATE,
+                    GlobalPermission.COMPANIES_FREEZE,
+                ),
         )
 
-    private fun createSupportEngineerContext(
+    private fun createContractorContext(
         memberCompanies: List<CompanyBrief> =
             listOf(CompanyBrief("c1", "Acme", CompanyStatus.ACTIVE)),
         defaultCompanyId: String? = "c1",
@@ -50,8 +56,20 @@ class TenantAccessResolverTest {
         createUserContext(
             memberCompanies = memberCompanies,
             defaultCompanyId = defaultCompanyId,
-            canBrowseAllCompanies = true,
+            canBrowseAllCompanies = false,
             globalPermissions = setOf(GlobalPermission.COMPANIES_MONITOR),
+        )
+
+    private fun createGlobalUsersOnlyContext(
+        memberCompanies: List<CompanyBrief> =
+            listOf(CompanyBrief("c1", "Acme", CompanyStatus.ACTIVE)),
+        defaultCompanyId: String? = "c1",
+    ): GlobalUserContext =
+        createUserContext(
+            memberCompanies = memberCompanies,
+            defaultCompanyId = defaultCompanyId,
+            canBrowseAllCompanies = false,
+            globalPermissions = setOf(GlobalPermission.GLOBAL_USERS_MANAGE),
         )
 
     @Test
@@ -70,7 +88,8 @@ class TenantAccessResolverTest {
     fun testVendorAdminHasAccessToAnyCompany() {
         val vendor = createVendorAdminContext()
 
-        assertTrue(TenantAccessResolver.isVendorAdmin(vendor))
+        assertTrue(TenantAccessResolver.canBrowseAll(vendor))
+        assertTrue(TenantAccessResolver.canOpenCompaniesDashboard(vendor))
         assertTrue(TenantAccessResolver.hasAccess(vendor, "c1"))
         assertTrue(TenantAccessResolver.hasAccess(vendor, "c-unknown-999"))
         assertFalse(TenantAccessResolver.hasAccess(vendor, ""))
@@ -78,17 +97,28 @@ class TenantAccessResolverTest {
     }
 
     @Test
-    fun testSupportEngineerCannotAccessNonMemberCompany() {
-        val support = createSupportEngineerContext()
+    fun testContractorCanOpenDashboardAndDelegateCompanyCheckToServer() {
+        val contractor = createContractorContext()
 
-        assertFalse(TenantAccessResolver.isVendorAdmin(support))
-        assertTrue(support.canBrowseAllCompanies)
-        assertTrue(TenantAccessResolver.hasAccess(support, "c1"))
-        assertFalse(TenantAccessResolver.hasAccess(support, "c2"))
-        assertFalse(TenantAccessResolver.hasAccess(support, "comp-002"))
-        assertFalse(TenantAccessResolver.hasAccess(support, "c-unknown-999"))
-        assertFalse(TenantAccessResolver.hasAccess(support, ""))
-        assertFalse(TenantAccessResolver.hasAccess(support, "   "))
+        assertFalse(TenantAccessResolver.canBrowseAll(contractor))
+        assertTrue(TenantAccessResolver.canOpenCompaniesDashboard(contractor))
+        assertTrue(TenantAccessResolver.hasAnyVendorAccess(contractor))
+        assertTrue(TenantAccessResolver.hasAccess(contractor, "c1"))
+        assertTrue(TenantAccessResolver.hasAccess(contractor, "c2"))
+        assertFalse(TenantAccessResolver.hasAccess(contractor, ""))
+        assertFalse(TenantAccessResolver.hasAccess(contractor, "   "))
+    }
+
+    @Test
+    fun testGlobalUsersAdminCannotAccessNonMemberCompany() {
+        val globalUsersAdmin = createGlobalUsersOnlyContext()
+
+        assertFalse(TenantAccessResolver.canBrowseAll(globalUsersAdmin))
+        assertFalse(TenantAccessResolver.canOpenCompaniesDashboard(globalUsersAdmin))
+        assertTrue(TenantAccessResolver.hasAnyVendorAccess(globalUsersAdmin))
+        assertTrue(TenantAccessResolver.hasAccess(globalUsersAdmin, "c1"))
+        assertFalse(TenantAccessResolver.hasAccess(globalUsersAdmin, "c2"))
+        assertFalse(TenantAccessResolver.hasAccess(globalUsersAdmin, ""))
     }
 
     @Test
@@ -153,12 +183,12 @@ class TenantAccessResolverTest {
     }
 
     @Test
-    fun testResolveFallbackForSupportEngineerRejectsInaccessiblePreviousCompany() {
-        val support = createSupportEngineerContext(defaultCompanyId = "c1")
+    fun testResolveFallbackForGlobalUsersAdminRejectsInaccessiblePreviousCompany() {
+        val globalUsersAdmin = createGlobalUsersOnlyContext(defaultCompanyId = "c1")
 
         val fallback =
             TenantAccessResolver.resolveFallbackCompanyId(
-                support,
+                globalUsersAdmin,
                 previousAuthorizedCompanyId = "unauthorized_company",
             )
         assertEquals("c1", fallback)
@@ -251,25 +281,21 @@ class TenantAccessResolverTest {
     }
 
     @Test
-    fun testCanBrowseAllForVendorAdminAndRegularUser() {
+    fun testCanBrowseAllFollowsServerFlagSeparatelyFromDashboardAccess() {
         val regular = createUserContext()
         assertFalse(TenantAccessResolver.canBrowseAll(regular))
+        assertFalse(TenantAccessResolver.canOpenCompaniesDashboard(regular))
 
         val vendor = createVendorAdminContext()
         assertTrue(TenantAccessResolver.canBrowseAll(vendor))
+        assertTrue(TenantAccessResolver.canOpenCompaniesDashboard(vendor))
 
-        val supportEngineer = createSupportEngineerContext()
-        assertFalse(TenantAccessResolver.canBrowseAll(supportEngineer))
-    }
-
-    @Test
-    fun testCanBrowseAllForUserWithCompaniesManageWithoutBrowseFlag() {
-        val vendorWithoutBrowseFlag =
+        val contractorWithUpdateWithoutBrowseFlag =
             createUserContext(
                 canBrowseAllCompanies = false,
-                globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE),
+                globalPermissions = setOf(GlobalPermission.COMPANIES_UPDATE),
             )
-        assertTrue(TenantAccessResolver.canBrowseAll(vendorWithoutBrowseFlag))
-        assertTrue(TenantAccessResolver.isVendorAdmin(vendorWithoutBrowseFlag))
+        assertFalse(TenantAccessResolver.canBrowseAll(contractorWithUpdateWithoutBrowseFlag))
+        assertTrue(TenantAccessResolver.canOpenCompaniesDashboard(contractorWithUpdateWithoutBrowseFlag))
     }
 }

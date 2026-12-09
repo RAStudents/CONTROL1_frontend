@@ -90,7 +90,7 @@ fun resolveTenantGuardDecision(
         val resolvedId = TenantAccessResolver.resolveFallbackCompanyId(userContext)
         return when {
             resolvedId != null -> TenantGuardDecision.RedirectToCompany(resolvedId)
-            TenantAccessResolver.canBrowseAll(userContext) -> TenantGuardDecision.RedirectToVendorDashboard
+            TenantAccessResolver.canOpenCompaniesDashboard(userContext) -> TenantGuardDecision.RedirectToVendorDashboard
             TenantAccessResolver.canManageGlobalUsers(userContext) -> TenantGuardDecision.RedirectToGlobalUsers
             else -> TenantGuardDecision.AccessDenied
         }
@@ -108,7 +108,7 @@ fun resolveTenantGuardDecision(
         return when {
             fallbackCompanyId != null && fallbackCompanyId != requestedCompanyId ->
                 TenantGuardDecision.RedirectToCompany(fallbackCompanyId)
-            TenantAccessResolver.canBrowseAll(userContext) ->
+            TenantAccessResolver.canOpenCompaniesDashboard(userContext) ->
                 TenantGuardDecision.RedirectToVendorDashboard
             TenantAccessResolver.canManageGlobalUsers(userContext) ->
                 TenantGuardDecision.RedirectToGlobalUsers

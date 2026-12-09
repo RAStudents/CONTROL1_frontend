@@ -558,4 +558,42 @@ class AccessManagerTest {
             assertTrue(state is GlobalAccessState.Ready)
             assertEquals("user_B", state.context.userId)
         }
+
+    @Test
+    fun dashboardPermissionsTransitionToReadyWithoutMemberCompanies() =
+        runTest {
+            GlobalPermission.COMPANY_DASHBOARD_PERMISSIONS.forEach { perm ->
+                val customStorage = FakeTokenStorage()
+                val customSessionManager = SessionManager(customStorage)
+                val localRepo =
+                    FakeAccessRepository().apply {
+                        globalResult =
+                            NetworkResult.Success(
+                                GlobalUserContext(
+                                    userId = "user_${perm.name}",
+                                    serverTime = Instant.fromEpochMilliseconds(0),
+                                    globalPermissions = setOf(perm),
+                                    defaultCompanyId = null,
+                                    canBrowseAllCompanies = false,
+                                    memberCompanies = emptyList(),
+                                ),
+                            )
+                    }
+                val mgr =
+                    AccessManager(
+                        accessRepository = localRepo,
+                        sessionManager = customSessionManager,
+                        errorParser = errorParser,
+                        scope = testScope,
+                    )
+
+                customSessionManager.saveSession(TokenPair("acc_${perm.name}", "ref"))
+                runCurrent()
+
+                val state = mgr.globalState.value
+                assertTrue(state is GlobalAccessState.Ready, "Expected Ready for $perm, got $state")
+                assertTrue(state.context.canOpenCompaniesDashboard)
+                assertTrue(state.context.hasSwitchTargets)
+            }
+        }
 }

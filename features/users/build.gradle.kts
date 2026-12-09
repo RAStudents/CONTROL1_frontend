@@ -37,11 +37,5 @@ kotlin {
             implementation(libs.ktor.serialization.kotlinxJson)
             implementation(libs.koin.test)
         }
-        wasmJsMain.dependencies {
-            implementation(npm("@js-joda/timezone", "2.3.0"))
-        }
-        wasmJsTest.dependencies {
-            implementation(npm("@js-joda/timezone", "2.3.0"))
-        }
     }
 }

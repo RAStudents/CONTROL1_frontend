@@ -93,6 +93,7 @@ import studio.acmenra.control.core.ui.generated.resources.users_badge_extra_orig
 import studio.acmenra.control.core.ui.generated.resources.users_badge_more_count
 import studio.acmenra.control.core.ui.generated.resources.users_badge_permanent
 import studio.acmenra.control.core.ui.generated.resources.users_badge_until
+import studio.acmenra.control.core.ui.generated.resources.users_banner_employee_limit_reached
 import studio.acmenra.control.core.ui.generated.resources.users_company_title
 import studio.acmenra.control.core.ui.generated.resources.users_confirm_discard_for_transfer_body
 import studio.acmenra.control.core.ui.generated.resources.users_confirm_discard_for_transfer_title
@@ -130,6 +131,7 @@ import studio.acmenra.control.core.ui.generated.resources.users_filter_term_temp
 import studio.acmenra.control.core.ui.generated.resources.users_filter_term_title
 import studio.acmenra.control.core.ui.generated.resources.users_form_add_title
 import studio.acmenra.control.core.ui.generated.resources.users_form_edit_title
+import studio.acmenra.control.core.ui.generated.resources.users_hint_limit_blocks_action
 import studio.acmenra.control.core.ui.generated.resources.users_label_active_until_tz
 import studio.acmenra.control.core.ui.generated.resources.users_label_effective_origins
 import studio.acmenra.control.core.ui.generated.resources.users_label_granted_by
@@ -143,6 +145,7 @@ import studio.acmenra.control.core.ui.generated.resources.users_label_support_pe
 import studio.acmenra.control.core.ui.generated.resources.users_mode_grants
 import studio.acmenra.control.core.ui.generated.resources.users_mode_label
 import studio.acmenra.control.core.ui.generated.resources.users_mode_members
+import studio.acmenra.control.core.ui.generated.resources.users_occupancy_label
 import studio.acmenra.control.core.ui.generated.resources.users_search_company_placeholder
 import studio.acmenra.control.core.ui.generated.resources.users_search_grants_placeholder
 import studio.acmenra.control.core.ui.generated.resources.users_select_member_hint
@@ -228,7 +231,10 @@ fun CompanyUsersRouteContent(
             title = stringResource(Res.string.users_company_title),
             actions = {
                 if (showAddAction) {
-                    IconButton(onClick = viewModel::onOpenAddMemberForm) {
+                    IconButton(
+                        onClick = viewModel::onOpenAddMemberForm,
+                        enabled = !state.isAtOrOverEmployeeLimit,
+                    ) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_add),
                             contentDescription = stringResource(Res.string.users_action_add_member),
@@ -383,6 +389,14 @@ internal fun CompanyUsersScreen(
                         onGrantsTermFilterChanged = onGrantsTermFilterChanged,
                     )
 
+                    if (state.activeTab == CompanyUsersTab.MEMBERS && state.maxEmployees != null) {
+                        CompanyOccupancyBanner(
+                            activeCount = state.resolvedActiveEmployeesCount,
+                            maxEmployees = state.maxEmployees,
+                            isLimitReached = state.isAtOrOverEmployeeLimit,
+                        )
+                    }
+
                     if (state.activeTab == CompanyUsersTab.SUPPORT_GRANTS) {
                         CompanySupportGrantsSection(
                             state = state,
@@ -481,6 +495,43 @@ internal fun CompanyUsersScreen(
             onDismiss = onDismissConfirm,
             onConfirm = onConfirmAction,
         )
+    }
+}
+
+@Composable
+private fun CompanyOccupancyBanner(
+    activeCount: Int,
+    maxEmployees: Int,
+    isLimitReached: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StatusPillBadge(
+            text = stringResource(Res.string.users_occupancy_label, activeCount, maxEmployees),
+            containerColor =
+                if (isLimitReached) {
+                    MaterialTheme.colorScheme.errorContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+            contentColor =
+                if (isLimitReached) {
+                    MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+        )
+        if (isLimitReached) {
+            Text(
+                text = stringResource(Res.string.users_banner_employee_limit_reached, activeCount, maxEmployees),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -1510,7 +1561,18 @@ private fun CompanyMemberDetailPane(
                         ) {
                             if (member.manualState == MembershipManualState.SUSPENDED) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(Res.string.users_action_resume)) },
+                                    text = {
+                                        Column {
+                                            Text(stringResource(Res.string.users_action_resume))
+                                            if (state.isAtOrOverEmployeeLimit) {
+                                                Text(
+                                                    text = stringResource(Res.string.users_hint_limit_blocks_action),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    },
                                     leadingIcon = {
                                         Icon(
                                             painter = painterResource(Res.drawable.ic_play),
@@ -1518,6 +1580,7 @@ private fun CompanyMemberDetailPane(
                                             modifier = Modifier.size(18.dp),
                                         )
                                     },
+                                    enabled = !state.isAtOrOverEmployeeLimit && !state.isMutating,
                                     onClick = {
                                         menuExpanded = false
                                         onResume()
@@ -1754,12 +1817,14 @@ private fun CompanyMemberFormDialog(
                 isPermanent = form.isPermanent,
                 expiresAtInput = form.expiresAtInput,
                 expiresAtErrorRes = form.expiresAtErrorRes,
-                termEnabled = !form.isSelf,
+                termEnabled = form.termEnabled,
                 businessTimezone = form.businessTimezone,
                 onPermanentChanged = onPermanentChanged,
                 onExpiresAtChanged = onExpiresChanged,
                 onFieldBlur = onFieldBlur,
                 enabled = !form.isSubmitting,
+                termLockedHintRes =
+                    if (form.isTermLockedByEmployeeLimit) Res.string.users_hint_limit_blocks_action else null,
             )
         },
         rightColumn = {

@@ -3,7 +3,6 @@ package studio.acmenra.control.feature.users.data.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import studio.acmenra.control.core.access.data.model.AccessRestrictionDto
-import studio.acmenra.control.core.access.data.model.CompanyBriefDto
 import studio.acmenra.control.core.access.data.serializer.FallbackEnumSerializer
 import studio.acmenra.control.core.access.data.serializer.PermissionSourcesSerializer
 import studio.acmenra.control.core.access.data.serializer.SafeAccessOriginSetSerializer
@@ -123,6 +122,10 @@ data class CompanyUsersResponseDto(
     val companyId: String,
     @SerialName("business_timezone")
     val businessTimezone: String = "UTC",
+    @SerialName("active_employees_count")
+    val activeEmployeesCount: Int? = null,
+    @SerialName("max_employees")
+    val maxEmployees: Int? = null,
     @SerialName("members")
     val members: List<CompanyMemberDto> = emptyList(),
     @SerialName("active_support_grants")
@@ -197,6 +200,10 @@ data class GlobalMembershipDto(
     val expiresAt: String? = null,
     @SerialName("business_timezone")
     val businessTimezone: String = "UTC",
+    @SerialName("active_employees_count")
+    val activeEmployeesCount: Int? = null,
+    @SerialName("max_employees")
+    val maxEmployees: Int? = null,
     @SerialName("tenant_permissions")
     @Serializable(with = SafeTenantPermissionSetSerializer::class)
     val tenantPermissions: Set<TenantPermission> = emptySet(),
@@ -296,9 +303,26 @@ data class GlobalUsersPageResponseDto(
 )
 
 @Serializable
+data class VendorCompanyPickerDto(
+    @SerialName("id")
+    val id: String,
+    @SerialName("name")
+    val name: String,
+    @SerialName("status")
+    @Serializable(with = SafeCompanyStatusSerializer::class)
+    val status: CompanyStatus = CompanyStatus.UNKNOWN,
+    @SerialName("active_employees_count")
+    val activeEmployeesCount: Int? = null,
+    @SerialName("max_employees")
+    val maxEmployees: Int? = null,
+    @SerialName("business_timezone")
+    val businessTimezone: String? = null,
+)
+
+@Serializable
 data class VendorCompaniesResponseDto(
     @SerialName("items")
-    val items: List<CompanyBriefDto> = emptyList(),
+    val items: List<VendorCompanyPickerDto> = emptyList(),
 )
 
 @Serializable

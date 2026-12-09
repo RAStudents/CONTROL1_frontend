@@ -1,7 +1,6 @@
 package studio.acmenra.control.feature.users.data.mapper
 
 import studio.acmenra.control.core.access.data.mapper.AccessMapper
-import studio.acmenra.control.core.access.data.model.CompanyBriefDto
 import studio.acmenra.control.feature.users.data.model.CompanyMemberDto
 import studio.acmenra.control.feature.users.data.model.CompanyMemberMutationResponseDto
 import studio.acmenra.control.feature.users.data.model.CompanySupportGrantDto
@@ -23,6 +22,7 @@ import studio.acmenra.control.feature.users.data.model.UpdateSupportGrantRequest
 import studio.acmenra.control.feature.users.data.model.UserAccountDto
 import studio.acmenra.control.feature.users.data.model.UserHistoryEventDto
 import studio.acmenra.control.feature.users.data.model.UserHistoryPageResponseDto
+import studio.acmenra.control.feature.users.data.model.VendorCompanyPickerDto
 import studio.acmenra.control.feature.users.domain.model.CompanyMemberItem
 import studio.acmenra.control.feature.users.domain.model.CompanyMemberMutationResult
 import studio.acmenra.control.feature.users.domain.model.CompanyPickerItem
@@ -59,6 +59,8 @@ class UsersDtoMapper(
             businessTimezone = dto.businessTimezone,
             members = dto.members.map(::toDomain),
             activeSupportGrants = dto.activeSupportGrants.map(::toDomain),
+            activeEmployeesCount = dto.activeEmployeesCount,
+            maxEmployees = dto.maxEmployees,
         )
 
     fun toDomain(dto: CompanyMemberDto): CompanyMemberItem =
@@ -121,6 +123,8 @@ class UsersDtoMapper(
             expiresAt = MembershipDateCodec.parseOrNull(dto.expiresAt),
             businessTimezone = dto.businessTimezone,
             tenantPermissions = dto.tenantPermissions,
+            activeEmployeesCount = dto.activeEmployeesCount,
+            maxEmployees = dto.maxEmployees,
         )
 
     fun toDomain(dto: GlobalSupportGrantDto): GlobalSupportGrantItem =
@@ -174,11 +178,14 @@ class UsersDtoMapper(
             hasMore = dto.hasMore,
         )
 
-    fun toPickerItem(dto: CompanyBriefDto): CompanyPickerItem =
+    fun toPickerItem(dto: VendorCompanyPickerDto): CompanyPickerItem =
         CompanyPickerItem(
             id = dto.id,
             name = dto.name,
             status = dto.status,
+            activeEmployeesCount = dto.activeEmployeesCount,
+            maxEmployees = dto.maxEmployees,
+            businessTimezone = dto.businessTimezone,
         )
 
     fun toDomain(dto: UserHistoryEventDto): UserHistoryEvent =

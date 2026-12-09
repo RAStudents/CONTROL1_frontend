@@ -19,17 +19,10 @@ import studio.acmenra.control.core.network.auth.SessionState
 import studio.acmenra.control.core.ui.notice.ConnectivityNotices
 import studio.acmenra.control.core.ui.notice.NoticeHost
 import studio.acmenra.control.core.ui.theme.AmberTheme
-import studio.acmenra.control.feature.events.domain.model.EventsQueryRouteCodec
 import studio.acmenra.control.navigation.AppNavHost
 import studio.acmenra.control.navigation.AppScaffold
-import studio.acmenra.control.navigation.CompaniesDashboardRoute
-import studio.acmenra.control.navigation.CompanyUsersRoute
-import studio.acmenra.control.navigation.DevicesQueryRouteCodec
-import studio.acmenra.control.navigation.DevicesRoute
-import studio.acmenra.control.navigation.EventsRoute
-import studio.acmenra.control.navigation.GlobalUsersRoute
 import studio.acmenra.control.navigation.LoginRoute
-import studio.acmenra.control.navigation.UsersQueryRouteCodec
+import studio.acmenra.control.navigation.resolveAuthenticatedRouteFromHash
 
 @Composable
 fun App(
@@ -64,37 +57,7 @@ fun AppContent(
         val startDestination =
             remember {
                 if (sessionState == SessionState.Authenticated) {
-                    val isEventsUrl =
-                        !urlHash.isNullOrBlank() &&
-                            (urlHash.startsWith("#events") || urlHash.startsWith("events"))
-                    val normalizedHash = urlHash?.removePrefix("#")?.trimStart('/')
-                    when {
-                        UsersQueryRouteCodec.isGlobalUsersHash(urlHash) -> {
-                            val userId = UsersQueryRouteCodec.decodeGlobalUsersHash(urlHash)
-                            GlobalUsersRoute(userId = userId)
-                        }
-
-                        UsersQueryRouteCodec.isCompanyUsersHash(urlHash) -> {
-                            val (company, userId) = UsersQueryRouteCodec.decodeCompanyUsersHash(urlHash)
-                            CompanyUsersRoute(companyId = company, userId = userId)
-                        }
-
-                        normalizedHash == "companies_dashboard" || normalizedHash == "companies-dashboard" -> {
-                            CompaniesDashboardRoute
-                        }
-
-                        DevicesQueryRouteCodec.isDevicesHash(urlHash) -> {
-                            val (company, healthFilter) = DevicesQueryRouteCodec.decodeHash(urlHash)
-                            DevicesRoute(companyId = company, healthFilter = healthFilter)
-                        }
-
-                        isEventsUrl -> {
-                            val (company, _) = EventsQueryRouteCodec.decodeHash(urlHash)
-                            EventsRoute(companyId = company, queryHash = urlHash)
-                        }
-
-                        else -> EventsRoute()
-                    }
+                    resolveAuthenticatedRouteFromHash(urlHash)
                 } else {
                     LoginRoute
                 }

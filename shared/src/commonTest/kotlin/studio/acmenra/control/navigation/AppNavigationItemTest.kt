@@ -130,7 +130,7 @@ class AppNavigationItemTest {
         val vendor =
             createGlobalContext(
                 canBrowseAllCompanies = true,
-                globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE),
+                globalPermissions = setOf(GlobalPermission.COMPANIES_CREATE),
             )
         val visible =
             AppNavigationItem.filterVisibleNavigationItems(
@@ -153,7 +153,7 @@ class AppNavigationItemTest {
             createGlobalContext(
                 canBrowseAllCompanies = true,
                 memberCompanies = emptyList(),
-                globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE),
+                globalPermissions = setOf(GlobalPermission.COMPANIES_UPDATE),
             )
         val visible =
             AppNavigationItem.filterVisibleNavigationItems(
@@ -167,21 +167,29 @@ class AppNavigationItemTest {
     }
 
     @Test
-    fun testVisibleItemsWhenNotAuthorizedAndSupportEngineer() {
+    fun testVisibleItemsWhenNotAuthorizedAndContractorWithoutBrowseAll() {
         val items = AppNavigationItem.DEFAULT_ITEMS
-        val support =
+        val contractor =
             createGlobalContext(
-                canBrowseAllCompanies = true,
+                canBrowseAllCompanies = false,
                 globalPermissions = setOf(GlobalPermission.COMPANIES_MONITOR),
             )
         val visible =
             AppNavigationItem.filterVisibleNavigationItems(
                 items = items,
                 authorizedContext = null,
-                globalContext = support,
+                globalContext = contractor,
             )
 
         assertTrue(visible.isEmpty())
+        assertEquals(
+            listOf(AppNavigationItem.CompaniesDashboard),
+            AppNavigationItem.filterVisibleNavigationItems(
+                items = AppNavigationItem.VENDOR_ITEMS,
+                authorizedContext = null,
+                globalContext = contractor,
+            ),
+        )
     }
 
     @Test
@@ -191,7 +199,7 @@ class AppNavigationItemTest {
             createGlobalContext(
                 defaultCompanyId = null,
                 canBrowseAllCompanies = true,
-                globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE),
+                globalPermissions = setOf(GlobalPermission.COMPANIES_FREEZE),
                 memberCompanies = emptyList(),
             )
         val visible =
@@ -231,18 +239,18 @@ class AppNavigationItemTest {
             ),
         )
 
-        val companiesManageOnly =
+        val companiesCreateOnly =
             createGlobalContext(
                 canBrowseAllCompanies = true,
                 memberCompanies = emptyList(),
-                globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE),
+                globalPermissions = setOf(GlobalPermission.COMPANIES_CREATE),
             )
         assertEquals(
             listOf(AppNavigationItem.CompaniesDashboard),
             AppNavigationItem.filterVisibleNavigationItems(
                 items = AppNavigationItem.VENDOR_ITEMS,
                 authorizedContext = null,
-                globalContext = companiesManageOnly,
+                globalContext = companiesCreateOnly,
             ),
         )
     }

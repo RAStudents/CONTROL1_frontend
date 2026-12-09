@@ -31,8 +31,11 @@ import studio.acmenra.control.feature.users.data.mapper.UsersDtoMapper
 import studio.acmenra.control.feature.users.data.model.CompanyMemberDto
 import studio.acmenra.control.feature.users.data.model.CompanyUsersResponseDto
 import studio.acmenra.control.feature.users.data.model.CreateCompanyMemberRequestDto
+import studio.acmenra.control.feature.users.data.model.CreateGlobalMembershipRequestDto
+import studio.acmenra.control.feature.users.data.model.CreateGlobalUserRequestDto
 import studio.acmenra.control.feature.users.data.model.CreateSupportGrantRequestDto
 import studio.acmenra.control.feature.users.data.model.FreezeAccountRequestDto
+import studio.acmenra.control.feature.users.data.model.InitialMembershipRequestDto
 import studio.acmenra.control.feature.users.data.model.TransferMembershipRequestDto
 import studio.acmenra.control.feature.users.data.model.UpdateCompanyMemberRequestDto
 import studio.acmenra.control.feature.users.data.model.UpdateGlobalUserRequestDto
@@ -235,7 +238,7 @@ class UsersDataLayerTest {
             assertTrue(frozenAdd is NetworkResult.Failure)
             assertEquals(UsersErrorCode.ACCOUNT_FROZEN, UsersErrorParser.parse(frozenAdd.error).code)
 
-            // One active SupportGrant per (user, company) + allow_billing_override requires COMPANIES_MANAGE
+            // One active SupportGrant per (user, company) + allow_billing_override requires COMPANIES_FREEZE
             val billingDenied =
                 ds.createSupportGrant(
                     "usr_pending",
@@ -405,5 +408,120 @@ class UsersDataLayerTest {
             responseBody = """{"error_code":"ACCOUNT_FROZEN"}"""
             ds.getVendorCompanies()
             assertEquals(listOf<String?>("ACCOUNT_FROZEN"), invalidatedCodes)
+        }
+
+    @Test
+    fun employeeLimitBlocksCreateResumeAndExpiredExtendButAllowsTransferAndOverLimitReduction() =
+        runTest {
+            val store = MockUsersDataStore()
+            val ds = MockUsersRemoteDataSource(store)
+            val initialUsers = (ds.getCompanyUsers("comp_1") as NetworkResult.Success).data
+            assertEquals(3, initialUsers.activeEmployeesCount)
+            assertEquals(30, initialUsers.maxEmployees)
+
+            // Cap at current active count (3/3): blocks create, initial global membership, global membership, and resume
+            store.setCompanyMaxEmployees("comp_1", 3)
+
+            val createBlocked =
+                ds.createCompanyMember(
+                    companyId = "comp_1",
+                    request =
+                        CreateCompanyMemberRequestDto(
+                            email = "blocked@amber.ru",
+                            fullName = "Blocked Employee",
+                            tenantPermissions = listOf(TenantPermission.EVENTS_READ.name),
+                        ),
+                    idempotencyKey = "idem-limit-create",
+                )
+            assertTrue(createBlocked is NetworkResult.Failure)
+            assertEquals(
+                UsersErrorCode.EMPLOYEE_LIMIT_REACHED,
+                UsersErrorParser.parse(createBlocked.error).code,
+            )
+
+            val resumeBlocked = ds.resumeCompanyMember("comp_1", "usr_frozen")
+            assertTrue(resumeBlocked is NetworkResult.Failure)
+            assertEquals(
+                UsersErrorCode.EMPLOYEE_LIMIT_REACHED,
+                UsersErrorParser.parse(resumeBlocked.error).code,
+            )
+
+            val globalUserBlocked =
+                ds.createGlobalUser(
+                    CreateGlobalUserRequestDto(
+                        email = "orphan.guard@amber.ru",
+                        initialMembership =
+                            InitialMembershipRequestDto(
+                                companyId = "comp_1",
+                                fullName = "Guarded User",
+                                tenantPermissions = listOf(TenantPermission.EVENTS_READ.name),
+                            ),
+                    ),
+                    idempotencyKey = "idem-limit-global-user",
+                )
+            assertTrue(globalUserBlocked is NetworkResult.Failure)
+            assertEquals(
+                UsersErrorCode.EMPLOYEE_LIMIT_REACHED,
+                UsersErrorParser.parse(globalUserBlocked.error).code,
+            )
+
+            // Transfer remains allowed at limit (net 0)
+            val transferOk =
+                ds.transferCompanyMembership(
+                    companyId = "comp_1",
+                    userId = "usr_pending",
+                    request = TransferMembershipRequestDto(targetEmail = "transfer.at.limit@amber.ru"),
+                    idempotencyKey = "idem-limit-transfer",
+                )
+            assertTrue(transferOk is NetworkResult.Success)
+
+            // Temporarily raise limit to 4, attach usr_engineer as EXPIRED, then drop limit back to 3 (3/3)
+            store.setCompanyMaxEmployees("comp_1", 4)
+            val expiredAdd =
+                ds.createGlobalMembership(
+                    userId = "usr_engineer",
+                    request =
+                        CreateGlobalMembershipRequestDto(
+                            companyId = "comp_1",
+                            fullName = "Expired Engineer",
+                            expiresAt = "2026-01-15",
+                            tenantPermissions = listOf(TenantPermission.EVENTS_READ.name),
+                        ),
+                    idempotencyKey = "idem-add-expired",
+                )
+            assertTrue(expiredAdd is NetworkResult.Success)
+            store.setCompanyMaxEmployees("comp_1", 3)
+
+            // Editing expired member's fields without extending expiry succeeds
+            val editExpiredMeta =
+                ds.updateCompanyMember(
+                    companyId = "comp_1",
+                    userId = "usr_engineer",
+                    request = UpdateCompanyMemberRequestDto(fullName = "Updated Expired"),
+                )
+            assertTrue(editExpiredMeta is NetworkResult.Success)
+
+            // Extending expired member back to active fails with EMPLOYEE_LIMIT_REACHED
+            val extendExpiredBlocked =
+                ds.updateCompanyMember(
+                    companyId = "comp_1",
+                    userId = "usr_engineer",
+                    request = UpdateCompanyMemberRequestDto(clearExpiresAt = true),
+                )
+            assertTrue(extendExpiredBlocked is NetworkResult.Failure)
+            assertEquals(
+                UsersErrorCode.EMPLOYEE_LIMIT_REACHED,
+                UsersErrorParser.parse(extendExpiredBlocked.error).code,
+            )
+
+            // Lowering max_employees below active count (e.g. 3/2) still lets active members update cleanly
+            store.setCompanyMaxEmployees("comp_1", 2)
+            val editActiveAtOverLimit =
+                ds.updateCompanyMember(
+                    companyId = "comp_1",
+                    userId = "usr_admin_2",
+                    request = UpdateCompanyMemberRequestDto(fullName = "Anna Updated"),
+                )
+            assertTrue(editActiveAtOverLimit is NetworkResult.Success)
         }
 }

@@ -1,13 +1,6 @@
 package studio.acmenra.control.feature.users.domain.model
 
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.minus
-import kotlinx.datetime.number
-import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 import studio.acmenra.control.core.access.domain.model.AccessOrigin
 import studio.acmenra.control.core.access.domain.model.AccessRestriction
 import studio.acmenra.control.core.access.domain.model.CompanyStatus
@@ -17,8 +10,9 @@ import studio.acmenra.control.core.access.domain.model.SupportGrantStatus
 import studio.acmenra.control.core.access.domain.model.SupportMode
 import studio.acmenra.control.core.access.domain.model.SupportPermission
 import studio.acmenra.control.core.access.domain.model.TenantPermission
+import studio.acmenra.control.core.ui.time.CalendarDateCodec
+import studio.acmenra.control.core.ui.time.CalendarDateValidationResult
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 enum class AccountStatus {
@@ -50,98 +44,39 @@ object UserEmailNormalizer {
     fun normalize(raw: String): String = raw.trim().lowercase()
 }
 
-sealed interface DateValidationResult {
-    data class Valid(
-        val date: LocalDate?,
-    ) : DateValidationResult
-
-    data object Empty : DateValidationResult
-
-    data object InvalidFormat : DateValidationResult
-
-    data object InPast : DateValidationResult
-}
-
 object MembershipDateCodec {
-    private val isoRegex = Regex("""^\d{4}-\d{2}-\d{2}$""")
-    private val displayRegex = Regex("""^\d{2}\.\d{2}\.\d{4}$""")
-
-    fun parseOrNull(raw: String?): LocalDate? {
-        val trimmed = raw?.trim().orEmpty()
-        if (trimmed.isEmpty()) return null
-        return when {
-            isoRegex.matches(trimmed) -> runCatching { LocalDate.parse(trimmed) }.getOrNull()
-            displayRegex.matches(trimmed) -> {
-                val parts = trimmed.split('.')
-                val day = parts[0].toIntOrNull() ?: return null
-                val month = parts[1].toIntOrNull() ?: return null
-                val year = parts[2].toIntOrNull() ?: return null
-                runCatching { LocalDate(year, month, day) }.getOrNull()
-            }
-            else -> null
-        }
-    }
+    fun parseOrNull(raw: String?): LocalDate? = CalendarDateCodec.parseOrNull(raw)
 
     /** Форматирует календарную дату для API-контракта (`YYYY-MM-DD`). */
-    fun format(date: LocalDate): String = date.toString()
+    fun format(date: LocalDate): String = CalendarDateCodec.format(date)
 
     /** Форматирует календарную дату для отображения пользователю (`DD.MM.YYYY`). */
-    fun formatDisplay(date: LocalDate): String {
-        val day = date.day.toString().padStart(2, '0')
-        val month =
-            date.month.number
-                .toString()
-                .padStart(2, '0')
-        val year = date.year.toString().padStart(4, '0')
-        return "$day.$month.$year"
-    }
+    fun formatDisplay(date: LocalDate): String = CalendarDateCodec.formatDisplay(date)
 
     /** Форматирует `Instant` в календарную дату UTC (`DD.MM.YYYY`). */
-    fun formatDisplayUtc(instant: Instant): String = formatDisplay(instant.toLocalDateTime(TimeZone.UTC).date)
+    fun formatDisplayUtc(instant: Instant): String = CalendarDateCodec.formatDisplayUtc(instant)
 
     /**
      * Парсит дату (`DD.MM.YYYY` или `YYYY-MM-DD`, преобразуемую в конец дня `23:59:59Z` UTC)
      * либо полный ISO-8601 `Instant`.
      */
-    fun parseOptionalUtcInstantEndOfDay(raw: String): Instant? {
-        val trimmed = raw.trim()
-        if (trimmed.isEmpty()) return null
-        parseOrNull(trimmed)?.let { date ->
-            return date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC) - 1.seconds
-        }
-        return runCatching { Instant.parse(trimmed) }.getOrNull()
-    }
+    fun parseOptionalUtcInstantEndOfDay(raw: String): Instant? = CalendarDateCodec.parseOptionalUtcInstantEndOfDay(raw)
 
-    fun parseOptionalUtcLocalDate(raw: String): LocalDate? {
-        val trimmed = raw.trim()
-        if (trimmed.isEmpty()) return null
-        return parseOrNull(trimmed)
-            ?: runCatching { Instant.parse(trimmed).toLocalDateTime(TimeZone.UTC).date }.getOrNull()
-    }
+    fun parseOptionalUtcLocalDate(raw: String): LocalDate? = CalendarDateCodec.parseOptionalUtcLocalDate(raw)
 
-    fun toUtcEpochMillis(date: LocalDate): Long = date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
+    fun toUtcEpochMillis(date: LocalDate): Long = CalendarDateCodec.toUtcEpochMillis(date)
 
-    fun fromUtcEpochMillis(millis: Long): LocalDate =
-        Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date
+    fun fromUtcEpochMillis(millis: Long): LocalDate = CalendarDateCodec.fromUtcEpochMillis(millis)
 
     fun todayIn(
         businessTimezone: String,
         now: Instant = Clock.System.now(),
-    ): LocalDate {
-        ensureUsersTimezoneDatabaseInitialized()
-        val tz = runCatching { TimeZone.of(businessTimezone.trim()) }.getOrDefault(TimeZone.UTC)
-        return now.toLocalDateTime(tz).date
-    }
+    ): LocalDate = CalendarDateCodec.todayIn(businessTimezone, now)
 
     fun minAllowedDate(
         businessTimezone: String?,
         now: Instant = Clock.System.now(),
-    ): LocalDate =
-        if (!businessTimezone.isNullOrBlank()) {
-            todayIn(businessTimezone, now)
-        } else {
-            todayIn("UTC", now).minus(1, DateTimeUnit.DAY)
-        }
+    ): LocalDate = CalendarDateCodec.minAllowedDate(businessTimezone, now)
 
     fun validateEditableDate(
         input: String,
@@ -150,19 +85,16 @@ object MembershipDateCodec {
         initialExpiresAt: LocalDate?,
         isEdit: Boolean,
         now: Instant = Clock.System.now(),
-    ): DateValidationResult {
-        if (isPermanent) return DateValidationResult.Valid(null)
-        if (input.trim().isEmpty()) return DateValidationResult.Empty
-        val parsed = parseOrNull(input) ?: return DateValidationResult.InvalidFormat
-        val minDate = minAllowedDate(businessTimezone, now)
-        if (parsed < minDate) {
-            val unchangedExpired = isEdit && initialExpiresAt != null && parsed == initialExpiresAt
-            if (!unchangedExpired) {
-                return DateValidationResult.InPast
-            }
-        }
-        return DateValidationResult.Valid(parsed)
-    }
+    ): CalendarDateValidationResult =
+        CalendarDateCodec.validateEditableDate(
+            input = input,
+            isPermanent = isPermanent,
+            businessTimezone = businessTimezone,
+            initialExpiresAt = initialExpiresAt,
+            isEdit = isEdit,
+            allowUnchangedPast = true,
+            now = now,
+        )
 
     fun isEditableDateValid(
         input: String,
@@ -179,7 +111,7 @@ object MembershipDateCodec {
             initialExpiresAt = initialExpiresAt,
             isEdit = isEdit,
             now = now,
-        ) is DateValidationResult.Valid
+        ) is CalendarDateValidationResult.Valid
 }
 
 fun resolveDerivedMembershipState(
@@ -253,7 +185,15 @@ data class CompanyUsersSnapshot(
     val businessTimezone: String,
     val members: List<CompanyMemberItem>,
     val activeSupportGrants: List<CompanySupportGrantItem>,
-)
+    val activeEmployeesCount: Int? = null,
+    val maxEmployees: Int? = null,
+) {
+    val resolvedActiveEmployeesCount: Int
+        get() = activeEmployeesCount ?: members.count { it.effectiveState == DerivedMembershipState.ACTIVE }
+
+    val isAtOrOverEmployeeLimit: Boolean
+        get() = maxEmployees != null && resolvedActiveEmployeesCount >= maxEmployees
+}
 
 data class GlobalMembershipItem(
     val companyId: String,
@@ -266,9 +206,14 @@ data class GlobalMembershipItem(
     val expiresAt: LocalDate?,
     val businessTimezone: String,
     val tenantPermissions: Set<TenantPermission>,
+    val activeEmployeesCount: Int? = null,
+    val maxEmployees: Int? = null,
 ) {
     val isPermanent: Boolean
         get() = expiresAt == null
+
+    val isAtOrOverEmployeeLimit: Boolean
+        get() = activeEmployeesCount != null && maxEmployees != null && activeEmployeesCount >= maxEmployees
 }
 
 data class GlobalSupportGrantItem(
@@ -337,7 +282,13 @@ data class CompanyPickerItem(
     val id: String,
     val name: String,
     val status: CompanyStatus,
-)
+    val activeEmployeesCount: Int? = null,
+    val maxEmployees: Int? = null,
+    val businessTimezone: String? = null,
+) {
+    val isAtOrOverEmployeeLimit: Boolean
+        get() = activeEmployeesCount != null && maxEmployees != null && activeEmployeesCount >= maxEmployees
+}
 
 data class UserHistoryEvent(
     val eventId: String,

@@ -51,7 +51,7 @@ fun CompanySelectionDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     selectedCompanyId: String? = null,
-    canBrowseAllCompanies: Boolean = false,
+    canOpenCompaniesDashboard: Boolean = false,
     onSelectAllCompanies: (() -> Unit)? = null,
     canManageGlobalUsers: Boolean = false,
     isGlobalUsersSelected: Boolean = false,
@@ -105,7 +105,7 @@ fun CompanySelectionDialog(
                     )
                 }
 
-                if (canBrowseAllCompanies && onSelectAllCompanies != null && searchQuery.isBlank()) {
+                if (canOpenCompaniesDashboard && onSelectAllCompanies != null && searchQuery.isBlank()) {
                     val isAllSelected = selectedCompanyId == null && !isGlobalUsersSelected
                     val vendorShape = RoundedCornerShape(AmberCorners.Small)
                     Surface(
@@ -204,7 +204,7 @@ fun CompanySelectionDialog(
                     }
                 }
 
-                val hasVendorEntries = canBrowseAllCompanies || canManageGlobalUsers
+                val hasVendorEntries = canOpenCompaniesDashboard || canManageGlobalUsers
                 if (filteredCompanies.isEmpty() && (!hasVendorEntries || searchQuery.isNotBlank())) {
                     Box(
                         modifier =

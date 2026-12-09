@@ -64,6 +64,7 @@ import studio.acmenra.control.core.access.domain.model.SupportMode
 import studio.acmenra.control.core.access.domain.model.SupportPermission
 import studio.acmenra.control.core.access.domain.model.TenantPermission
 import studio.acmenra.control.core.ui.components.AmberButton
+import studio.acmenra.control.core.ui.components.AmberDatePickerDialog
 import studio.acmenra.control.core.ui.components.AmberOutlinedButton
 import studio.acmenra.control.core.ui.components.PlatformBackHandler
 import studio.acmenra.control.core.ui.components.ProvideTopBar
@@ -75,6 +76,7 @@ import studio.acmenra.control.core.ui.generated.resources.ic_check_circle
 import studio.acmenra.control.core.ui.generated.resources.ic_close
 import studio.acmenra.control.core.ui.generated.resources.ic_search
 import studio.acmenra.control.core.ui.generated.resources.users_action_add_membership
+import studio.acmenra.control.core.ui.generated.resources.users_action_apply_date
 import studio.acmenra.control.core.ui.generated.resources.users_action_back
 import studio.acmenra.control.core.ui.generated.resources.users_action_cancel
 import studio.acmenra.control.core.ui.generated.resources.users_action_create_account
@@ -97,6 +99,7 @@ import studio.acmenra.control.core.ui.generated.resources.users_badge_billing_ov
 import studio.acmenra.control.core.ui.generated.resources.users_badge_more_count
 import studio.acmenra.control.core.ui.generated.resources.users_badge_permanent
 import studio.acmenra.control.core.ui.generated.resources.users_badge_until
+import studio.acmenra.control.core.ui.generated.resources.users_banner_employee_limit_reached
 import studio.acmenra.control.core.ui.generated.resources.users_companies_degraded_hint
 import studio.acmenra.control.core.ui.generated.resources.users_companies_empty
 import studio.acmenra.control.core.ui.generated.resources.users_companies_error
@@ -106,6 +109,7 @@ import studio.acmenra.control.core.ui.generated.resources.users_companies_search
 import studio.acmenra.control.core.ui.generated.resources.users_confirm_remove_title
 import studio.acmenra.control.core.ui.generated.resources.users_confirm_revoke_grant_title
 import studio.acmenra.control.core.ui.generated.resources.users_confirm_transfer_title
+import studio.acmenra.control.core.ui.generated.resources.users_date_picker_title
 import studio.acmenra.control.core.ui.generated.resources.users_empty_company
 import studio.acmenra.control.core.ui.generated.resources.users_empty_filtered
 import studio.acmenra.control.core.ui.generated.resources.users_empty_global
@@ -140,7 +144,8 @@ import studio.acmenra.control.core.ui.generated.resources.users_filter_scope_no_
 import studio.acmenra.control.core.ui.generated.resources.users_filter_scope_short
 import studio.acmenra.control.core.ui.generated.resources.users_filter_status_short
 import studio.acmenra.control.core.ui.generated.resources.users_global_title
-import studio.acmenra.control.core.ui.generated.resources.users_hint_billing_override_requires_companies_manage
+import studio.acmenra.control.core.ui.generated.resources.users_hint_billing_override_requires_companies_freeze
+import studio.acmenra.control.core.ui.generated.resources.users_hint_limit_blocks_action
 import studio.acmenra.control.core.ui.generated.resources.users_label_global_permissions
 import studio.acmenra.control.core.ui.generated.resources.users_label_last_login
 import studio.acmenra.control.core.ui.generated.resources.users_label_never_logged_in
@@ -149,6 +154,8 @@ import studio.acmenra.control.core.ui.generated.resources.users_label_no_global_
 import studio.acmenra.control.core.ui.generated.resources.users_label_permissions
 import studio.acmenra.control.core.ui.generated.resources.users_label_support_permissions
 import studio.acmenra.control.core.ui.generated.resources.users_label_timezone
+import studio.acmenra.control.core.ui.generated.resources.users_occupancy_counter
+import studio.acmenra.control.core.ui.generated.resources.users_occupancy_label
 import studio.acmenra.control.core.ui.generated.resources.users_search_global_placeholder
 import studio.acmenra.control.core.ui.generated.resources.users_select_member_hint
 import studio.acmenra.control.core.ui.generated.resources.users_sort_created
@@ -187,7 +194,6 @@ import studio.acmenra.control.feature.users.presentation.components.AdaptiveMemb
 import studio.acmenra.control.feature.users.presentation.components.DetailSegmentedPillBar
 import studio.acmenra.control.feature.users.presentation.components.EventsStyleFilterDropdown
 import studio.acmenra.control.feature.users.presentation.components.GlobalPermissionCheckboxGroup
-import studio.acmenra.control.feature.users.presentation.components.MembershipDatePickerDialog
 import studio.acmenra.control.feature.users.presentation.components.MembershipFormFields
 import studio.acmenra.control.feature.users.presentation.components.MembershipStateBadge
 import studio.acmenra.control.feature.users.presentation.components.PermissionTagChip
@@ -1590,6 +1596,28 @@ private fun GlobalAccountCompaniesTab(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (membership.activeEmployeesCount != null && membership.maxEmployees != null) {
+                                StatusPillBadge(
+                                    text =
+                                        stringResource(
+                                            Res.string.users_occupancy_label,
+                                            membership.activeEmployeesCount,
+                                            membership.maxEmployees,
+                                        ),
+                                    containerColor =
+                                        if (membership.isAtOrOverEmployeeLimit) {
+                                            MaterialTheme.colorScheme.errorContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerHighest
+                                        },
+                                    contentColor =
+                                        if (membership.isAtOrOverEmployeeLimit) {
+                                            MaterialTheme.colorScheme.onErrorContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                )
+                            }
                         }
                         Text(
                             text = stringResource(Res.string.users_label_permissions),
@@ -1625,7 +1653,7 @@ private fun GlobalAccountCompaniesTab(
                                     AmberOutlinedButton(
                                         text = stringResource(Res.string.users_action_resume),
                                         onClick = { onResumeMembership(membership) },
-                                        enabled = !isMutating,
+                                        enabled = !isMutating && !membership.isAtOrOverEmployeeLimit,
                                     )
                                 } else if (membership.manualState == MembershipManualState.ACTIVE) {
                                     AmberOutlinedButton(
@@ -1839,6 +1867,7 @@ private fun CompanyPickerSection(
     enabled: Boolean,
     onSelect: (String) -> Unit,
     onRetry: () -> Unit,
+    showEmployeeLimitWarning: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny)) {
         val showHeaderLabel =
@@ -1995,11 +2024,38 @@ private fun CompanyPickerSection(
                                     val isSelected = company.id == selectedCompanyId
                                     DropdownMenuItem(
                                         text = {
-                                            Text(
-                                                text = company.name,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(
+                                                    text = company.name,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                if (company.activeEmployeesCount != null &&
+                                                    company.maxEmployees != null
+                                                ) {
+                                                    Spacer(modifier = Modifier.width(AmberDimens.GapSmall))
+                                                    Text(
+                                                        text =
+                                                            stringResource(
+                                                                Res.string.users_occupancy_counter,
+                                                                company.activeEmployeesCount,
+                                                                company.maxEmployees,
+                                                            ),
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color =
+                                                            if (company.isAtOrOverEmployeeLimit) {
+                                                                MaterialTheme.colorScheme.error
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                                            },
+                                                    )
+                                                }
+                                            }
                                         },
                                         leadingIcon =
                                             if (isSelected) {
@@ -2024,6 +2080,23 @@ private fun CompanyPickerSection(
                             }
                         }
                     }
+                    if (showEmployeeLimitWarning &&
+                        selectedCompany != null &&
+                        selectedCompany.isAtOrOverEmployeeLimit &&
+                        selectedCompany.activeEmployeesCount != null &&
+                        selectedCompany.maxEmployees != null
+                    ) {
+                        Text(
+                            text =
+                                stringResource(
+                                    Res.string.users_banner_employee_limit_reached,
+                                    selectedCompany.activeEmployeesCount,
+                                    selectedCompany.maxEmployees,
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
             }
         }
@@ -2044,11 +2117,19 @@ private fun CreateGlobalAccountDialog(
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
 ) {
+    val selectedCompany =
+        remember(companies, form.selectedCompanyId) {
+            companies.firstOrNull { it.id == form.selectedCompanyId }
+        }
     val canSubmit =
         !form.isSubmitting &&
             (
                 !form.includeInitialMembership ||
-                    (companiesLoadState is CompaniesLoadState.Loaded && companies.isNotEmpty())
+                    (
+                        companiesLoadState is CompaniesLoadState.Loaded &&
+                            companies.isNotEmpty() &&
+                            selectedCompany?.isAtOrOverEmployeeLimit != true
+                    )
             )
     var emailHadFocus by remember { mutableStateOf(false) }
 
@@ -2167,7 +2248,7 @@ private fun CreateGlobalAccountDialog(
                     expiresAtInput = form.memberExpiresAtInput,
                     expiresAtErrorRes = form.memberExpiresAtErrorRes,
                     termEnabled = true,
-                    businessTimezone = null,
+                    businessTimezone = form.selectedCompanyTimezone,
                     onPermanentChanged = { perm ->
                         onUpdateForm {
                             it.copy(
@@ -2369,9 +2450,20 @@ private fun GlobalMembershipFormDialog(
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
 ) {
+    val selectedCompany =
+        remember(companies, form.selectedCompanyId) {
+            companies.firstOrNull { it.id == form.selectedCompanyId }
+        }
     val canSubmit =
         !form.isSubmitting &&
-            (form.isEdit || (companiesLoadState is CompaniesLoadState.Loaded && companies.isNotEmpty()))
+            (
+                form.isEdit ||
+                    (
+                        companiesLoadState is CompaniesLoadState.Loaded &&
+                            companies.isNotEmpty() &&
+                            selectedCompany?.isAtOrOverEmployeeLimit != true
+                    )
+            )
 
     AdaptiveMembershipDialogContainer(
         title =
@@ -2415,7 +2507,7 @@ private fun GlobalMembershipFormDialog(
                 isPermanent = form.isPermanent,
                 expiresAtInput = form.expiresAtInput,
                 expiresAtErrorRes = form.expiresAtErrorRes,
-                termEnabled = true,
+                termEnabled = form.termEnabled,
                 businessTimezone = form.businessTimezone,
                 onPermanentChanged = { perm ->
                     onUpdateForm {
@@ -2428,6 +2520,8 @@ private fun GlobalMembershipFormDialog(
                 onExpiresAtChanged = { date -> onUpdateForm { it.copy(expiresAtInput = date) } },
                 onFieldBlur = onFieldBlur,
                 enabled = !form.isSubmitting,
+                termLockedHintRes =
+                    if (form.isTermLockedByEmployeeLimit) Res.string.users_hint_limit_blocks_action else null,
             )
         },
         rightColumn = {
@@ -2538,6 +2632,7 @@ private fun SupportGrantFormDialog(
                         enabled = !form.isSubmitting,
                         onSelect = { cid -> onUpdateForm { it.copy(selectedCompanyId = cid) } },
                         onRetry = onRetryCompanies,
+                        showEmployeeLimitWarning = false,
                     )
                 }
                 FlowRow(
@@ -2604,7 +2699,7 @@ private fun SupportGrantFormDialog(
                             Text(
                                 text =
                                     stringResource(
-                                        Res.string.users_hint_billing_override_requires_companies_manage,
+                                        Res.string.users_hint_billing_override_requires_companies_freeze,
                                     ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2708,9 +2803,12 @@ private fun UtcDatePickerTextField(
     )
 
     if (showDatePicker) {
-        MembershipDatePickerDialog(
+        AmberDatePickerDialog(
             initialDate = MembershipDateCodec.parseOptionalUtcLocalDate(value),
             businessTimezone = "UTC",
+            title = stringResource(Res.string.users_date_picker_title),
+            confirmLabel = stringResource(Res.string.users_action_apply_date),
+            cancelLabel = stringResource(Res.string.users_action_cancel),
             onDismiss = { showDatePicker = false },
             onDateSelected = { pickedDate ->
                 showDatePicker = false

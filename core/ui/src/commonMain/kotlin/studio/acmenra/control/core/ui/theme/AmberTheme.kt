@@ -281,10 +281,19 @@ object AmberDimens {
     val UsersFilterSortWidth = 172.dp
     val UsersGapTiny = 4.dp
     val UsersCardPadding = 12.dp
+
+    // Companies dashboard tokens
+    val CompaniesDialogMaxWidth = 520.dp
+    val CompaniesFilterStatusWidth = 196.dp
+    val CompaniesCardMinHeight = 148.dp
+    val CompaniesZeroCountAlpha = 0.55f
 }
 
 object AmberBreakpoints {
     val UsersFilterCompact = 600.dp
+    val CompaniesTopActionCompact = 600.dp
+    val CompaniesTwoColumnMinWidth = 640.dp
+    val CompaniesThreeColumnMinWidth = 1040.dp
     val EventsCompact = 840.dp
     val EventsMedium = EventsCompact
     val EventsWide = 1120.dp

@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import studio.acmenra.control.core.access.domain.model.CompanyBrief
 import studio.acmenra.control.core.access.domain.model.CompanyStatus
 import studio.acmenra.control.core.access.domain.model.GlobalAccessState
@@ -20,19 +21,26 @@ import studio.acmenra.control.core.access.domain.model.RestrictionType
 import studio.acmenra.control.core.access.domain.model.SupportGrantStatus
 import studio.acmenra.control.core.access.domain.model.SupportMode
 import studio.acmenra.control.core.access.domain.model.SupportPermission
+import studio.acmenra.control.core.access.domain.model.TenantPermission
 import studio.acmenra.control.core.access.domain.usecase.ObserveGlobalAccessUseCase
 import studio.acmenra.control.core.network.model.NetworkError
 import studio.acmenra.control.core.network.model.NetworkResult
+import studio.acmenra.control.core.ui.generated.resources.Res
+import studio.acmenra.control.core.ui.generated.resources.users_error_employee_limit_reached
+import studio.acmenra.control.core.ui.notice.NoticeText
 import studio.acmenra.control.feature.users.domain.model.AccountStatus
 import studio.acmenra.control.feature.users.domain.model.CompanyPickerItem
 import studio.acmenra.control.feature.users.domain.model.CreateGlobalMembershipRequest
 import studio.acmenra.control.feature.users.domain.model.CreateGlobalUserRequest
 import studio.acmenra.control.feature.users.domain.model.CreateSupportGrantRequest
+import studio.acmenra.control.feature.users.domain.model.DerivedMembershipState
 import studio.acmenra.control.feature.users.domain.model.FreezeAccountRequest
+import studio.acmenra.control.feature.users.domain.model.GlobalMembershipItem
 import studio.acmenra.control.feature.users.domain.model.GlobalSupportGrantItem
 import studio.acmenra.control.feature.users.domain.model.GlobalUserSummary
 import studio.acmenra.control.feature.users.domain.model.GlobalUsersPage
 import studio.acmenra.control.feature.users.domain.model.GlobalUsersQuery
+import studio.acmenra.control.feature.users.domain.model.MembershipManualState
 import studio.acmenra.control.feature.users.domain.model.TransferMembershipRequest
 import studio.acmenra.control.feature.users.domain.model.UpdateGlobalMembershipRequest
 import studio.acmenra.control.feature.users.domain.model.UpdateGlobalUserRequest
@@ -86,7 +94,7 @@ class GlobalUsersViewModelTest {
     private fun readyState(
         userId: String = "g_admin",
         globalPermissions: Set<GlobalPermission> =
-            setOf(GlobalPermission.GLOBAL_USERS_MANAGE, GlobalPermission.COMPANIES_MANAGE),
+            setOf(GlobalPermission.GLOBAL_USERS_MANAGE, GlobalPermission.COMPANIES_FREEZE),
         memberCompanies: List<CompanyBrief> =
             listOf(CompanyBrief("comp_fallback", "Fallback Co", CompanyStatus.ACTIVE)),
     ): GlobalAccessState.Ready =
@@ -97,7 +105,7 @@ class GlobalUsersViewModelTest {
                     serverTime = Instant.parse("2026-12-01T10:00:00Z"),
                     globalPermissions = globalPermissions,
                     defaultCompanyId = memberCompanies.firstOrNull()?.id,
-                    canBrowseAllCompanies = GlobalPermission.COMPANIES_MANAGE in globalPermissions,
+                    canBrowseAllCompanies = GlobalPermission.COMPANIES_MONITOR in globalPermissions,
                     memberCompanies = memberCompanies,
                 ),
         )
@@ -485,7 +493,7 @@ class GlobalUsersViewModelTest {
                     .map { it.id },
             )
 
-            // Cannot toggle allowBillingOverride without COMPANIES_MANAGE
+            // Cannot toggle allowBillingOverride without COMPANIES_FREEZE
             vm.onSelectUser("g_admin")
             advanceUntilIdle()
             vm.onOpenCreateSupportGrantForm()
@@ -767,7 +775,7 @@ class GlobalUsersViewModelTest {
                             permissions =
                                 setOf(
                                     GlobalPermission.GLOBAL_USERS_MANAGE,
-                                    GlobalPermission.COMPANIES_MANAGE,
+                                    GlobalPermission.COMPANIES_FREEZE,
                                 ),
                         ),
                     )
@@ -784,19 +792,103 @@ class GlobalUsersViewModelTest {
                     .isNotEmpty(),
             )
 
-            // Select other user with COMPANIES_MANAGE while actor only has GLOBAL_USERS_MANAGE
+            // Select other user with COMPANIES_FREEZE while actor only has GLOBAL_USERS_MANAGE
             vm.onSelectUser("u_other")
             advanceUntilIdle()
             vm.onOpenEditAccountDialog()
             val dialog = assertNotNull(vm.state.value.editAccountDialog)
-            assertEquals(setOf(GlobalPermission.COMPANIES_MANAGE), dialog.lockedGlobalPermissions)
+            assertEquals(setOf(GlobalPermission.COMPANIES_FREEZE), dialog.lockedGlobalPermissions)
 
-            // Attempting to strip locked COMPANIES_MANAGE is blocked cleanly
+            // Attempting to strip locked COMPANIES_FREEZE is blocked cleanly
             vm.onUpdateEditAccountDialog { it.copy(globalPermissions = setOf(GlobalPermission.GLOBAL_USERS_MANAGE)) }
             assertTrue(
-                GlobalPermission.COMPANIES_MANAGE in
+                GlobalPermission.COMPANIES_FREEZE in
                     vm.state.value.editAccountDialog!!
                         .globalPermissions,
+            )
+        }
+
+    @Test
+    fun employeeLimitGuardsGlobalCreateMembershipResumeAndExpiredExtension() =
+        runTest(testDispatcher) {
+            val expiredMembership =
+                GlobalMembershipItem(
+                    companyId = "comp_full",
+                    companyName = "Full Co",
+                    companyStatus = CompanyStatus.ACTIVE,
+                    fullName = "Expired Admin",
+                    position = null,
+                    manualState = MembershipManualState.ACTIVE,
+                    effectiveState = DerivedMembershipState.EXPIRED,
+                    expiresAt = LocalDate(2025, 1, 10),
+                    businessTimezone = "Europe/Moscow",
+                    tenantPermissions = setOf(TenantPermission.EVENTS_READ),
+                    activeEmployeesCount = 5,
+                    maxEmployees = 5,
+                )
+            val suspendedMembership =
+                expiredMembership.copy(
+                    companyId = "comp_susp",
+                    companyName = "Suspended Co",
+                    manualState = MembershipManualState.SUSPENDED,
+                    effectiveState = DerivedMembershipState.SUSPENDED,
+                )
+            val harness = FakeHarness(readyState())
+            harness.companiesResult =
+                NetworkResult.Success(
+                    listOf(
+                        CompanyPickerItem(
+                            id = "comp_full",
+                            name = "Full Co",
+                            status = CompanyStatus.ACTIVE,
+                            activeEmployeesCount = 5,
+                            maxEmployees = 5,
+                            businessTimezone = "Europe/Moscow",
+                        ),
+                    ),
+                )
+            harness.detailHandler = { uid ->
+                NetworkResult.Success(
+                    account(uid).copy(memberships = listOf(expiredMembership, suspendedMembership)),
+                )
+            }
+            val vm = harness.createViewModel(initialUserId = "u_limit")
+            advanceUntilIdle()
+
+            // Creating global user with initial membership in full company shows limit error
+            vm.onOpenCreateAccountForm()
+            vm.onUpdateCreateAccountForm {
+                it.copy(
+                    email = "new.user@acme.test",
+                    includeInitialMembership = true,
+                    selectedCompanyId = "comp_full",
+                    memberFullName = "New User",
+                )
+            }
+            vm.onSubmitCreateAccount()
+            assertEquals(
+                Res.string.users_error_employee_limit_reached,
+                vm.state.value.createAccountForm!!
+                    .errorRes,
+            )
+            vm.onDismissCreateAccountForm()
+
+            // Editing EXPIRED membership at limit locks term changes
+            vm.onOpenEditMembershipForm(expiredMembership)
+            val editForm = assertNotNull(vm.state.value.membershipForm)
+            assertTrue(editForm.isTermLockedByEmployeeLimit)
+            assertFalse(editForm.termEnabled)
+            vm.onUpdateMembershipForm { it.copy(isPermanent = true) }
+            assertFalse(assertNotNull(vm.state.value.membershipForm).isPermanent)
+            vm.onDismissMembershipForm()
+
+            // Resuming suspended membership at limit emits error notice
+            vm.onResumeMembership(suspendedMembership)
+            assertEquals(
+                NoticeText.Resource(Res.string.users_error_employee_limit_reached),
+                vm.state.value.notices
+                    .last()
+                    .title,
             )
         }
 }

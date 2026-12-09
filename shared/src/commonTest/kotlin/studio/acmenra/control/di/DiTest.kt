@@ -24,6 +24,7 @@ import studio.acmenra.control.core.network.client.ApiConfig
 import studio.acmenra.control.core.network.model.TokenPair
 import studio.acmenra.control.core.ui.notice.ConnectivityMonitor
 import studio.acmenra.control.feature.auth.presentation.LoginViewModel
+import studio.acmenra.control.feature.companies.presentation.CompaniesDashboardViewModel
 import studio.acmenra.control.feature.events.presentation.EventsViewModel
 import studio.acmenra.control.feature.users.presentation.company.CompanyUsersViewModel
 import studio.acmenra.control.feature.users.presentation.global.GlobalUsersViewModel
@@ -171,6 +172,9 @@ class DiTest {
         val globalUsersVm: GlobalUsersViewModel =
             koin.get { parametersOf(null) }
         assertNotNull(globalUsersVm)
+
+        val companiesDashboardVm: CompaniesDashboardViewModel = koin.get()
+        assertNotNull(companiesDashboardVm)
     }
 
     @Test
@@ -179,7 +183,11 @@ class DiTest {
             koinApplication {
                 allowOverride(true)
                 modules(
-                    createAppModule(useMockDevices = true, useMockUsers = true),
+                    createAppModule(
+                        useMockDevices = true,
+                        useMockUsers = true,
+                        useMockCompanies = true,
+                    ),
                     module {
                         single<TokenStorage> { FakeTokenStorage() }
                         single<ConnectivityMonitor> {
@@ -196,8 +204,11 @@ class DiTest {
                 mockKoin.koin.get { parametersOf("comp_1", null) }
             val globalUsersVm: GlobalUsersViewModel =
                 mockKoin.koin.get { parametersOf("usr_vendor") }
+            val companiesDashboardVm: CompaniesDashboardViewModel =
+                mockKoin.koin.get()
             assertNotNull(companyUsersVm)
             assertNotNull(globalUsersVm)
+            assertNotNull(companiesDashboardVm)
         } finally {
             mockKoin.close()
         }

@@ -14,7 +14,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.compose.material3)
+            api(libs.kotlinx.datetime)
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
@@ -23,6 +25,12 @@ kotlin {
             implementation(project.dependencies.platform(libs.koin.bom))
             implementation(libs.koin.android)
             implementation(libs.androidx.activity.compose)
+        }
+        wasmJsMain.dependencies {
+            implementation(npm("@js-joda/timezone", "2.3.0"))
+        }
+        wasmJsTest.dependencies {
+            implementation(npm("@js-joda/timezone", "2.3.0"))
         }
     }
 }

@@ -21,6 +21,7 @@ import studio.acmenra.control.core.access.domain.usecase.ObserveTenantContextUse
 import studio.acmenra.control.core.network.model.NetworkError
 import studio.acmenra.control.core.network.model.NetworkResult
 import studio.acmenra.control.core.ui.generated.resources.Res
+import studio.acmenra.control.core.ui.generated.resources.users_error_employee_limit_reached
 import studio.acmenra.control.core.ui.generated.resources.users_error_privilege_escalation
 import studio.acmenra.control.core.ui.generated.resources.users_notice_attached_existing
 import studio.acmenra.control.core.ui.generated.resources.users_notice_created_new
@@ -790,5 +791,130 @@ class CompanyUsersViewModelTest {
                 vm.state.value.transferDialog!!
                     .targetEmailErrorRes,
             )
+        }
+
+    @Test
+    fun employeeLimitBlocksAddResumeAndExpiredExtendButAllowsTransferAndMetadataEdit() =
+        runTest(testDispatcher) {
+            val suspendedMember = member(userId = "u_susp", manualState = MembershipManualState.SUSPENDED)
+            val expiredMember =
+                CompanyMemberItem(
+                    userId = "u_exp",
+                    email = "exp@acme.test",
+                    fullName = "Expired Member",
+                    position = "Operator",
+                    accountStatus = AccountStatus.ACTIVE,
+                    lastLoginAt = null,
+                    manualState = MembershipManualState.ACTIVE,
+                    effectiveState = DerivedMembershipState.EXPIRED,
+                    expiresAt = LocalDate(2025, 1, 10),
+                    tenantPermissions = TenantPermissionCatalog.OPERATOR_PERMISSIONS,
+                    activeOrigins = setOf(AccessOrigin.DIRECT_MEMBERSHIP),
+                    permissionSources = emptyMap(),
+                )
+            var resumeCalled = false
+            var updateCalls = 0
+            val harness =
+                object {
+                    val vm: CompanyUsersViewModel
+
+                    init {
+                        val observeTenant =
+                            object : ObserveTenantContextUseCase {
+                                override fun invoke(): StateFlow<TenantContextState> =
+                                    MutableStateFlow(authorizedState())
+                            }
+                        vm =
+                            CompanyUsersViewModel(
+                                initialCompanyId = "comp_1",
+                                observeTenantContextUseCase = observeTenant,
+                                getCompanyUsersUseCase =
+                                    object : GetCompanyUsersUseCase {
+                                        override suspend fun invoke(
+                                            companyId: String,
+                                            forceRefresh: Boolean,
+                                        ) = NetworkResult.Success(
+                                            CompanyUsersSnapshot(
+                                                companyId = companyId,
+                                                businessTimezone = "UTC",
+                                                members =
+                                                    listOf(
+                                                        member("self_admin"),
+                                                        suspendedMember,
+                                                        expiredMember,
+                                                    ),
+                                                activeSupportGrants = emptyList(),
+                                                activeEmployeesCount = 5,
+                                                maxEmployees = 5,
+                                            ),
+                                        )
+                                    },
+                                createCompanyMemberUseCase = FakeHarness(authorizedState()).createMember,
+                                updateCompanyMemberUseCase =
+                                    object : UpdateCompanyMemberUseCase {
+                                        override suspend fun invoke(
+                                            companyId: String,
+                                            userId: String,
+                                            request: UpdateCompanyMemberRequest,
+                                        ): NetworkResult<CompanyMemberItem> {
+                                            updateCalls++
+                                            return NetworkResult.Success(
+                                                expiredMember.copy(
+                                                    fullName = request.fullName ?: expiredMember.fullName,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                transferCompanyMembershipUseCase = FakeHarness(authorizedState()).transferMembership,
+                                suspendCompanyMemberUseCase = FakeHarness(authorizedState()).suspendMember,
+                                resumeCompanyMemberUseCase =
+                                    object : ResumeCompanyMemberUseCase {
+                                        override suspend fun invoke(
+                                            companyId: String,
+                                            userId: String,
+                                        ): NetworkResult<CompanyMemberItem> {
+                                            resumeCalled = true
+                                            return NetworkResult.Success(suspendedMember)
+                                        }
+                                    },
+                                deleteCompanyMemberUseCase = FakeHarness(authorizedState()).deleteMember,
+                                getCompanyMemberHistoryUseCase = FakeHarness(authorizedState()).getHistory,
+                            )
+                    }
+                }.vm
+
+            advanceUntilIdle()
+            assertTrue(harness.state.value.isAtOrOverEmployeeLimit)
+
+            // Add member is blocked at limit
+            harness.onOpenAddMemberForm()
+            assertNull(harness.state.value.memberForm)
+
+            // Resume suspended member is blocked at limit without API call
+            harness.onResumeMember(suspendedMember)
+            advanceUntilIdle()
+            assertFalse(resumeCalled)
+            assertEquals(
+                NoticeText.Resource(Res.string.users_error_employee_limit_reached),
+                harness.state.value.notices
+                    .last()
+                    .title,
+            )
+
+            // Editing expired member locks term changes, ignores permanent toggle, and allows metadata edit
+            harness.onOpenEditMemberForm(expiredMember)
+            val editForm = assertNotNull(harness.state.value.memberForm)
+            assertTrue(editForm.isTermLockedByEmployeeLimit)
+            assertFalse(editForm.termEnabled)
+            harness.onMemberFormPermanentChanged(true)
+            assertFalse(assertNotNull(harness.state.value.memberForm).isPermanent)
+            harness.onMemberFormFullNameChanged("Updated Expired")
+            harness.onSubmitMemberForm()
+            advanceUntilIdle()
+            assertEquals(1, updateCalls)
+
+            // Transfer remains allowed at limit
+            harness.onOpenTransferDialog(expiredMember)
+            assertNotNull(harness.state.value.transferDialog)
         }
 }

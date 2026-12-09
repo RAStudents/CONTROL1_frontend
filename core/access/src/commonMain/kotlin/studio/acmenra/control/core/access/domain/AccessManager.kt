@@ -173,7 +173,7 @@ class AccessManager(
             is NetworkResult.Success -> {
                 val context = result.data
                 val canAccessWithoutCompany =
-                    context.canBrowseAllCompanies ||
+                    context.canOpenCompaniesDashboard ||
                         GlobalPermission.GLOBAL_USERS_MANAGE in context.globalPermissions
                 val newState =
                     when {

@@ -53,6 +53,9 @@ private val errorJson =
         isLenient = true
     }
 
+private val VENDOR_ENDPOINT_REGEX =
+    Regex("^(?:.*?/api/v\\d+)?/vendor(?:/.*)?$")
+
 private val TENANT_ENDPOINT_REGEX =
     Regex("^(?:.*?/)?(?:api/v\\d+/)?companies/([^/]+)(?:/.*)?$")
 
@@ -66,17 +69,21 @@ fun parseErrorDetails(
     var errorCode: String? = null
     var companyId: String? = null
 
+    val path = request.url.encodedPath
+    val cleanPath = (if (path.startsWith("/")) path else "/$path").trimEnd('/')
+    val isVendorRoute = VENDOR_ENDPOINT_REGEX.matches(cleanPath)
+
     if (!errorBody.isNullOrBlank()) {
         val payload = runCatching { errorJson.decodeFromString<ErrorBodyPayload>(errorBody) }.getOrNull()
         if (payload != null) {
             errorCode = payload.error ?: payload.errorCode
-            companyId = payload.companyId
+            if (!isVendorRoute) {
+                companyId = payload.companyId
+            }
         }
     }
 
-    if (companyId.isNullOrBlank()) {
-        val path = request.url.encodedPath
-        val cleanPath = (if (path.startsWith("/")) path else "/$path").trimEnd('/')
+    if (!isVendorRoute && companyId.isNullOrBlank()) {
         val match = TENANT_ENDPOINT_REGEX.matchEntire(cleanPath)
         if (match != null) {
             val candidate = match.groupValues[1].decodeURLPart()

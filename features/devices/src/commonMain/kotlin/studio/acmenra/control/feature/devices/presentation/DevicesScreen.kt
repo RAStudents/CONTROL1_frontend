@@ -42,6 +42,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import studio.acmenra.control.core.ui.components.ObserveScreenVisibility
 import studio.acmenra.control.core.ui.components.ProvideTopBar
 import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.devices_add_device_cd
@@ -56,6 +57,7 @@ import studio.acmenra.control.core.ui.generated.resources.devices_id_prefix
 import studio.acmenra.control.core.ui.generated.resources.devices_retry
 import studio.acmenra.control.core.ui.generated.resources.devices_search_clear
 import studio.acmenra.control.core.ui.generated.resources.devices_search_placeholder
+import studio.acmenra.control.core.ui.generated.resources.devices_status_warning
 import studio.acmenra.control.core.ui.generated.resources.devices_title
 import studio.acmenra.control.core.ui.generated.resources.ic_add
 import studio.acmenra.control.core.ui.generated.resources.ic_check_circle
@@ -64,6 +66,7 @@ import studio.acmenra.control.core.ui.generated.resources.ic_edit
 import studio.acmenra.control.core.ui.generated.resources.ic_error
 import studio.acmenra.control.core.ui.generated.resources.ic_question_mark
 import studio.acmenra.control.core.ui.generated.resources.ic_search
+import studio.acmenra.control.core.ui.generated.resources.ic_warning
 import studio.acmenra.control.core.ui.notice.ConsumeNotices
 import studio.acmenra.control.core.ui.theme.AmberBreakpoints
 import studio.acmenra.control.core.ui.theme.AmberCorners
@@ -72,7 +75,6 @@ import studio.acmenra.control.feature.devices.domain.model.DeviceItem
 import studio.acmenra.control.feature.devices.domain.model.DeviceLocation
 import studio.acmenra.control.feature.devices.domain.model.DeviceStatus
 import studio.acmenra.control.feature.devices.domain.model.LocationWithDevices
-import studio.acmenra.control.feature.devices.presentation.platform.ObserveScreenVisibility
 import studio.acmenra.control.feature.devices.presentation.platform.rememberClipboardCopier
 
 @Composable
@@ -449,7 +451,7 @@ private fun DeviceCard(
             ) {
                 Icon(
                     painter = painterResource(visual.iconRes),
-                    contentDescription = null,
+                    contentDescription = visual.contentDescription,
                     tint = visual.badgeIconTint,
                     modifier = Modifier.size(AmberDimens.ListIcon),
                 )
@@ -494,6 +496,7 @@ private data class DeviceStatusVisual(
     val badgeColor: Color,
     val badgeIconTint: Color,
     val iconRes: DrawableResource,
+    val contentDescription: String? = null,
 )
 
 @Composable
@@ -506,6 +509,16 @@ private fun deviceStatusVisual(status: DeviceStatus): DeviceStatusVisual =
                 badgeColor = MaterialTheme.colorScheme.primaryContainer,
                 badgeIconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                 iconRes = Res.drawable.ic_check_circle,
+            )
+
+        DeviceStatus.WARNING ->
+            DeviceStatusVisual(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                badgeColor = MaterialTheme.colorScheme.primary,
+                badgeIconTint = MaterialTheme.colorScheme.onPrimary,
+                iconRes = Res.drawable.ic_warning,
+                contentDescription = stringResource(Res.string.devices_status_warning),
             )
 
         DeviceStatus.UNKNOWN ->

@@ -4,8 +4,9 @@ enum class DeviceStatus(
     val priority: Int,
 ) {
     ERROR(0),
-    UNKNOWN(1),
-    ONLINE_OK(2),
+    WARNING(1),
+    UNKNOWN(2),
+    ONLINE_OK(3),
 }
 
 data class DeviceLocation(

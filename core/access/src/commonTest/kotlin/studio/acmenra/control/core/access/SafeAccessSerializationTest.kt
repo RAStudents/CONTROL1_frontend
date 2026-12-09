@@ -84,9 +84,17 @@ class SafeAccessSerializationTest {
     fun unknownPermissionsAreDroppedAndUnknownStatusesFallback() {
         val value =
             json.decodeFromString<Payload>(
-                """{"globalPermissions":["COMPANIES_MONITOR","FUTURE"],"tenantPermissions":["EVENTS_READ","FUTURE"],"supportPermissions":["DEVICE_RESTART","FUTURE"],"companyStatus":"ARCHIVED","accessStatus":"BYPASS","restrictionType":"SANCTIONS","supportMode":"AI","grantStatus":"PENDING"}""",
+                """{"globalPermissions":["COMPANIES_MONITOR","COMPANIES_CREATE","COMPANIES_UPDATE","COMPANIES_FREEZE","COMPANIES_MANAGE","FUTURE"],"tenantPermissions":["EVENTS_READ","FUTURE"],"supportPermissions":["DEVICE_RESTART","FUTURE"],"companyStatus":"ARCHIVED","accessStatus":"BYPASS","restrictionType":"SANCTIONS","supportMode":"AI","grantStatus":"PENDING"}""",
             )
-        assertEquals(setOf(GlobalPermission.COMPANIES_MONITOR), value.globalPermissions)
+        assertEquals(
+            setOf(
+                GlobalPermission.COMPANIES_MONITOR,
+                GlobalPermission.COMPANIES_CREATE,
+                GlobalPermission.COMPANIES_UPDATE,
+                GlobalPermission.COMPANIES_FREEZE,
+            ),
+            value.globalPermissions,
+        )
         assertEquals(setOf(TenantPermission.EVENTS_READ), value.tenantPermissions)
         assertEquals(setOf(SupportPermission.DEVICE_RESTART), value.supportPermissions)
         assertEquals(CompanyStatus.UNKNOWN, value.companyStatus)

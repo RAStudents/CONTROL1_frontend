@@ -1512,7 +1512,7 @@ class TenantContextCoordinatorTest {
                     GlobalUserContext(
                         userId = "user_vendor",
                         serverTime = Instant.fromEpochMilliseconds(0),
-                        globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE),
+                        globalPermissions = setOf(GlobalPermission.COMPANIES_UPDATE),
                         defaultCompanyId = "c1",
                         canBrowseAllCompanies = true,
                         memberCompanies = emptyList(),
@@ -1561,7 +1561,7 @@ class TenantContextCoordinatorTest {
         }
 
     @Test
-    fun testTransientGlobalContextRejectsRogueVendorWhenGlobalContextLacksManage() =
+    fun testTransientGlobalContextRejectsRogueVendorWhenGlobalContextLacksCompanyPerms() =
         runTest {
             val uninitializedStorage = FakeTokenStorage()
             val uninitSession = SessionManager(tokenStorage = uninitializedStorage)
@@ -1571,9 +1571,9 @@ class TenantContextCoordinatorTest {
                     GlobalUserContext(
                         userId = "user_support",
                         serverTime = Instant.fromEpochMilliseconds(0),
-                        globalPermissions = setOf(GlobalPermission.COMPANIES_MONITOR),
+                        globalPermissions = setOf(GlobalPermission.GLOBAL_USERS_MANAGE),
                         defaultCompanyId = "c1",
-                        canBrowseAllCompanies = true,
+                        canBrowseAllCompanies = false,
                         memberCompanies = emptyList(),
                     ),
                 )
@@ -1683,7 +1683,7 @@ class TenantContextCoordinatorTest {
                 )
             val updatedVendorContext =
                 nonVendorContext.copy(
-                    globalPermissions = setOf(GlobalPermission.COMPANIES_MANAGE),
+                    globalPermissions = setOf(GlobalPermission.COMPANIES_FREEZE),
                     canBrowseAllCompanies = true,
                 )
 
@@ -1799,5 +1799,70 @@ class TenantContextCoordinatorTest {
             assertTrue(afterDayState is TenantContextState.Authorized)
             assertFalse(afterDayState.context.isSupportGrantLocallyExpired)
             assertEquals(1, callCount)
+        }
+
+    @Test
+    fun contractorWithCompaniesMonitorGetsCanSwitchCompanyOnCompanyFrozen() =
+        runTest {
+            val customStorage = FakeTokenStorage()
+            val customSession = SessionManager(tokenStorage = customStorage)
+            val testRepo = FakeAccessRepository()
+            testRepo.globalResult =
+                NetworkResult.Success(
+                    GlobalUserContext(
+                        userId = "user_contractor",
+                        serverTime = Instant.fromEpochMilliseconds(0),
+                        globalPermissions = setOf(GlobalPermission.COMPANIES_MONITOR),
+                        defaultCompanyId = null,
+                        canBrowseAllCompanies = false,
+                        memberCompanies = emptyList(),
+                    ),
+                )
+            testRepo.handler = { companyId ->
+                NetworkResult.Success(
+                    CompanyAccessDomain(
+                        companyId = companyId,
+                        companyName = "Frozen Client",
+                        serverTime = Instant.fromEpochMilliseconds(0),
+                        revision = "rev_frozen",
+                        companyStatus = CompanyStatus.RESTRICTED,
+                        accessStatus = AccessStatus.RESTRICTED,
+                        activeOrigins = setOf(AccessOrigin.VENDOR_GLOBAL),
+                        restriction =
+                            AccessRestriction(
+                                type = RestrictionType.ADMIN_BLOCKED,
+                                reason = "Suspended",
+                                restrictedAt = null,
+                                untilAt = null,
+                                supportContact = null,
+                            ),
+                        tenantPermissions = emptySet(),
+                        supportPermissions = emptySet(),
+                        permissionSources = emptyMap(),
+                        supportGrant = null,
+                    ),
+                )
+            }
+
+            val testAccessManager =
+                AccessManager(
+                    accessRepository = testRepo,
+                    sessionManager = customSession,
+                    errorParser = errorParser,
+                )
+            val testCoordinator =
+                TenantContextCoordinator(
+                    accessRepository = testRepo,
+                    accessManager = testAccessManager,
+                    sessionManager = customSession,
+                    errorParser = errorParser,
+                    singleFlight = TenantSingleFlight(),
+                )
+
+            testCoordinator.selectTenant("comp_frozen")
+
+            val state = testCoordinator.tenantState.value
+            assertTrue(state is TenantContextState.Restricted.CompanyFrozen)
+            assertTrue(state.canSwitchCompany)
         }
 }

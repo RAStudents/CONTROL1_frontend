@@ -18,6 +18,15 @@ sealed interface TenantRoute : AppRoute {
 }
 
 @Serializable
+@SerialName("company_entry")
+data class CompanyEntryRoute(
+    override val companyId: String? = null,
+) : TenantRoute {
+    val cleanCompanyId: String?
+        get() = companyId?.takeUnless { it.isBlank() || it == "null" }
+}
+
+@Serializable
 @SerialName("events")
 data class EventsRoute(
     override val companyId: String? = null,
@@ -57,4 +66,11 @@ data class GlobalUsersRoute(
 ) : AppRoute {
     val cleanUserId: String?
         get() = userId?.takeUnless { it.isBlank() || it == "null" }
+}
+
+internal fun isCompaniesDashboardHash(urlHash: String?): Boolean {
+    val normalized = urlHash?.removePrefix("#")?.trimStart('/')?.substringBefore("?")
+    return normalized == "companies_dashboard" ||
+        normalized == "companies-dashboard" ||
+        normalized == "companies"
 }

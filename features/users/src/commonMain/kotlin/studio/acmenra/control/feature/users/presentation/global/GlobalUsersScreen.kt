@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +26,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +70,10 @@ import studio.acmenra.control.core.ui.components.ProvideTopBar
 import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.ic_add
 import studio.acmenra.control.core.ui.generated.resources.ic_arrow_back
+import studio.acmenra.control.core.ui.generated.resources.ic_calendar
+import studio.acmenra.control.core.ui.generated.resources.ic_check_circle
+import studio.acmenra.control.core.ui.generated.resources.ic_close
+import studio.acmenra.control.core.ui.generated.resources.ic_search
 import studio.acmenra.control.core.ui.generated.resources.users_action_add_membership
 import studio.acmenra.control.core.ui.generated.resources.users_action_back
 import studio.acmenra.control.core.ui.generated.resources.users_action_cancel
@@ -73,6 +83,7 @@ import studio.acmenra.control.core.ui.generated.resources.users_action_edit_gran
 import studio.acmenra.control.core.ui.generated.resources.users_action_freeze
 import studio.acmenra.control.core.ui.generated.resources.users_action_issue_grant
 import studio.acmenra.control.core.ui.generated.resources.users_action_load_more
+import studio.acmenra.control.core.ui.generated.resources.users_action_pick_date
 import studio.acmenra.control.core.ui.generated.resources.users_action_remove
 import studio.acmenra.control.core.ui.generated.resources.users_action_resend_credentials
 import studio.acmenra.control.core.ui.generated.resources.users_action_resume
@@ -90,6 +101,8 @@ import studio.acmenra.control.core.ui.generated.resources.users_companies_degrad
 import studio.acmenra.control.core.ui.generated.resources.users_companies_empty
 import studio.acmenra.control.core.ui.generated.resources.users_companies_error
 import studio.acmenra.control.core.ui.generated.resources.users_companies_loading
+import studio.acmenra.control.core.ui.generated.resources.users_companies_search_empty
+import studio.acmenra.control.core.ui.generated.resources.users_companies_search_placeholder
 import studio.acmenra.control.core.ui.generated.resources.users_confirm_remove_title
 import studio.acmenra.control.core.ui.generated.resources.users_confirm_revoke_grant_title
 import studio.acmenra.control.core.ui.generated.resources.users_confirm_transfer_title
@@ -103,6 +116,7 @@ import studio.acmenra.control.core.ui.generated.resources.users_field_admin_note
 import studio.acmenra.control.core.ui.generated.resources.users_field_billing_override
 import studio.acmenra.control.core.ui.generated.resources.users_field_company
 import studio.acmenra.control.core.ui.generated.resources.users_field_email
+import studio.acmenra.control.core.ui.generated.resources.users_field_expires_hint
 import studio.acmenra.control.core.ui.generated.resources.users_field_freeze_cause
 import studio.acmenra.control.core.ui.generated.resources.users_field_freeze_contact
 import studio.acmenra.control.core.ui.generated.resources.users_field_freeze_reason
@@ -173,6 +187,7 @@ import studio.acmenra.control.feature.users.presentation.components.AdaptiveMemb
 import studio.acmenra.control.feature.users.presentation.components.DetailSegmentedPillBar
 import studio.acmenra.control.feature.users.presentation.components.EventsStyleFilterDropdown
 import studio.acmenra.control.feature.users.presentation.components.GlobalPermissionCheckboxGroup
+import studio.acmenra.control.feature.users.presentation.components.MembershipDatePickerDialog
 import studio.acmenra.control.feature.users.presentation.components.MembershipFormFields
 import studio.acmenra.control.feature.users.presentation.components.MembershipStateBadge
 import studio.acmenra.control.feature.users.presentation.components.PermissionTagChip
@@ -1815,7 +1830,7 @@ private fun GlobalHistoryTab(state: GlobalUsersState) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CompanyPickerSection(
     companies: List<CompanyPickerItem>,
@@ -1826,10 +1841,14 @@ private fun CompanyPickerSection(
     onRetry: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny)) {
-        Text(
-            text = stringResource(Res.string.users_field_company),
-            style = MaterialTheme.typography.labelLarge,
-        )
+        val showHeaderLabel =
+            companiesLoadState !is CompaniesLoadState.Loaded || companies.isEmpty()
+        if (showHeaderLabel) {
+            Text(
+                text = stringResource(Res.string.users_field_company),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
         when (companiesLoadState) {
             CompaniesLoadState.Loading -> {
                 Row(
@@ -1878,17 +1897,131 @@ private fun CompanyPickerSection(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
-                        verticalArrangement = Arrangement.spacedBy(AmberDimens.UsersGapTiny),
+                    var dropdownExpanded by remember { mutableStateOf(false) }
+                    var searchQuery by remember { mutableStateOf("") }
+                    val selectedCompany =
+                        remember(companies, selectedCompanyId) {
+                            companies.firstOrNull { it.id == selectedCompanyId }
+                        }
+                    val filteredCompanies =
+                        remember(companies, searchQuery) {
+                            val trimmed = searchQuery.trim()
+                            if (trimmed.isEmpty()) {
+                                companies
+                            } else {
+                                companies.filter {
+                                    it.name.contains(trimmed, ignoreCase = true) ||
+                                        it.id.contains(trimmed, ignoreCase = true)
+                                }
+                            }
+                        }
+
+                    ExposedDropdownMenuBox(
+                        expanded = dropdownExpanded && enabled,
+                        onExpandedChange = { next ->
+                            if (enabled) {
+                                dropdownExpanded = next
+                            }
+                        },
                     ) {
-                        companies.forEach { company ->
-                            FilterChip(
-                                selected = company.id == selectedCompanyId,
-                                onClick = { onSelect(company.id) },
-                                enabled = enabled,
-                                label = { Text(company.name) },
+                        OutlinedTextField(
+                            value = selectedCompany?.name.orEmpty(),
+                            onValueChange = {},
+                            readOnly = true,
+                            singleLine = true,
+                            enabled = enabled,
+                            label = { Text(stringResource(Res.string.users_field_company)) },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = dropdownExpanded && enabled)
+                            },
+                            shape = RoundedCornerShape(AmberCorners.Medium),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                        )
+                        ExposedDropdownMenu(
+                            expanded = dropdownExpanded && enabled,
+                            onDismissRequest = { dropdownExpanded = false },
+                            modifier = Modifier.heightIn(max = AmberDimens.EventsDropdownMaxHeight),
+                        ) {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                singleLine = true,
+                                placeholder = {
+                                    Text(stringResource(Res.string.users_companies_search_placeholder))
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(Res.drawable.ic_search),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(AmberDimens.ListIcon),
+                                    )
+                                },
+                                trailingIcon =
+                                    if (searchQuery.isNotEmpty()) {
+                                        {
+                                            IconButton(onClick = { searchQuery = "" }) {
+                                                Icon(
+                                                    painter = painterResource(Res.drawable.ic_close),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(AmberDimens.ListIcon),
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                shape = RoundedCornerShape(AmberCorners.Medium),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = AmberDimens.GapSmall, vertical = AmberDimens.GapSmall),
                             )
+                            if (filteredCompanies.isEmpty()) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(Res.string.users_companies_search_empty),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    },
+                                    enabled = false,
+                                    onClick = {},
+                                )
+                            } else {
+                                filteredCompanies.forEach { company ->
+                                    val isSelected = company.id == selectedCompanyId
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = company.name,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        },
+                                        leadingIcon =
+                                            if (isSelected) {
+                                                {
+                                                    Icon(
+                                                        painter = painterResource(Res.drawable.ic_check_circle),
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(AmberDimens.ListIcon),
+                                                    )
+                                                }
+                                            } else {
+                                                null
+                                            },
+                                        onClick = {
+                                            onSelect(company.id)
+                                            searchQuery = ""
+                                            dropdownExpanded = false
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -2183,13 +2316,12 @@ private fun FreezeAccountDialog(
                     enabled = !dialog.isSubmitting,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                UtcDatePickerTextField(
                     value = dialog.untilAtInput,
                     onValueChange = { until -> onUpdateDialog { it.copy(untilAtInput = until) } },
-                    label = { Text(stringResource(Res.string.users_field_freeze_until)) },
+                    label = stringResource(Res.string.users_field_freeze_until),
+                    errorText = dialog.untilErrorRes?.let { stringResource(it) },
                     enabled = !dialog.isSubmitting,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = dialog.supportContact,
@@ -2508,13 +2640,12 @@ private fun SupportGrantFormDialog(
                     )
                 }
                 if (!form.isPermanent) {
-                    OutlinedTextField(
+                    UtcDatePickerTextField(
                         value = form.expiresAtInput,
                         onValueChange = { exp -> onUpdateForm { it.copy(expiresAtInput = exp) } },
-                        label = { Text(stringResource(Res.string.users_field_grant_expires_iso)) },
+                        label = stringResource(Res.string.users_field_grant_expires_iso),
+                        errorText = form.expiresAtErrorRes?.let { stringResource(it) },
                         enabled = !form.isSubmitting,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 form.errorRes?.let { err ->
@@ -2539,6 +2670,54 @@ private fun SupportGrantFormDialog(
             }
         },
     )
+}
+
+@Composable
+private fun UtcDatePickerTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    errorText: String?,
+    enabled: Boolean,
+) {
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        placeholder = { Text(stringResource(Res.string.users_field_expires_hint)) },
+        isError = errorText != null,
+        supportingText = errorText?.let { err -> { Text(text = err) } },
+        trailingIcon = {
+            IconButton(
+                onClick = { showDatePicker = true },
+                enabled = enabled,
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_calendar),
+                    contentDescription = stringResource(Res.string.users_action_pick_date),
+                    modifier = Modifier.size(AmberDimens.ListIcon),
+                )
+            }
+        },
+        enabled = enabled,
+        singleLine = true,
+        shape = RoundedCornerShape(AmberCorners.Medium),
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    if (showDatePicker) {
+        MembershipDatePickerDialog(
+            initialDate = MembershipDateCodec.parseOptionalUtcLocalDate(value),
+            businessTimezone = "UTC",
+            onDismiss = { showDatePicker = false },
+            onDateSelected = { pickedDate ->
+                showDatePicker = false
+                onValueChange(MembershipDateCodec.formatDisplay(pickedDate))
+            },
+        )
+    }
 }
 
 @Composable

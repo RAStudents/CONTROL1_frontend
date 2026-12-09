@@ -74,7 +74,6 @@ import studio.acmenra.control.feature.users.domain.usecase.UpdateSupportGrantUse
 import studio.acmenra.control.feature.users.presentation.company.MembershipFormField
 import studio.acmenra.control.feature.users.presentation.components.generateUsersIdempotencyKey
 import studio.acmenra.control.feature.users.presentation.components.toStringResource
-import kotlin.time.Instant
 
 class GlobalUsersViewModel(
     initialUserId: String? = null,
@@ -549,11 +548,7 @@ class GlobalUsersViewModel(
         val dialog = current.freezeDialog ?: return
         if (!current.canManageGlobalUsers || !dialog.isValid || dialog.isSubmitting) return
 
-        val untilAt =
-            dialog.untilAtInput
-                .trim()
-                .takeIf { it.isNotEmpty() }
-                ?.let { Instant.parse(it) }
+        val untilAt = MembershipDateCodec.parseOptionalUtcInstantEndOfDay(dialog.untilAtInput)
         _state.update { it.copy(freezeDialog = dialog.copy(isSubmitting = true, errorRes = null)) }
         viewModelScope.launch {
             val req =
@@ -992,7 +987,7 @@ class GlobalUsersViewModel(
                         ticketReference = grant.ticketReference.orEmpty(),
                         allowBillingOverride = grant.allowBillingOverride,
                         isPermanent = grant.isPermanent,
-                        expiresAtInput = grant.expiresAt?.toString().orEmpty(),
+                        expiresAtInput = grant.expiresAt?.let(MembershipDateCodec::formatDisplayUtc).orEmpty(),
                     ),
             )
         }
@@ -1036,7 +1031,8 @@ class GlobalUsersViewModel(
         val form = current.supportGrantForm ?: return
         if (!current.canManageGlobalUsers || !form.isValid || form.isSubmitting) return
 
-        val expiresAt = if (form.isPermanent) null else Instant.parse(form.expiresAtInput.trim())
+        val expiresAt =
+            if (form.isPermanent) null else MembershipDateCodec.parseOptionalUtcInstantEndOfDay(form.expiresAtInput)
         val allowBilling = if (current.canAllowBillingOverride) form.allowBillingOverride else false
         _state.update { it.copy(supportGrantForm = form.copy(isSubmitting = true, errorRes = null)) }
 

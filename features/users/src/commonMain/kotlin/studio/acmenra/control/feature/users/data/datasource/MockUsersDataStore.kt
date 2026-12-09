@@ -299,7 +299,7 @@ class MockUsersDataStore {
                 companyId = "comp_1",
                 companyName = "Амбер Логистика",
                 targetUserId = "usr_pending",
-                summary = "Создано членство пользователя в компании",
+                summary = "Создано членство сотрудника в компании",
                 changedFields = mapOf("role" to "OPERATOR", "expires_at" to "2026-12-31"),
             ),
             UserHistoryEventDto(
@@ -1556,7 +1556,7 @@ class MockUsersDataStore {
                 companyId = companyId,
                 companyName = resolvedName,
                 targetUserId = "usr_pending",
-                summary = "Создано членство пользователя в компании",
+                summary = "Создано членство сотрудника в компании",
                 changedFields = mapOf("role" to "OPERATOR", "expires_at" to "2026-12-31"),
             ),
         )

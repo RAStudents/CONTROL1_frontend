@@ -31,7 +31,6 @@ import studio.acmenra.control.feature.users.domain.model.UserHistoryEvent
 import studio.acmenra.control.feature.users.presentation.company.MembershipFormField
 import studio.acmenra.control.feature.users.presentation.company.isValidEmailFormat
 import studio.acmenra.control.feature.users.presentation.components.generateUsersIdempotencyKey
-import kotlin.time.Instant
 
 enum class GlobalDetailTab {
     ACCOUNT_COMPANIES,
@@ -136,12 +135,16 @@ data class FreezeAccountDialogState(
     val isSubmitting: Boolean = false,
     val errorRes: StringResource? = null,
 ) {
+    val isUntilValid: Boolean
+        get() =
+            untilAtInput.trim().isEmpty() ||
+                MembershipDateCodec.parseOptionalUtcInstantEndOfDay(untilAtInput) != null
+
+    val untilErrorRes: StringResource?
+        get() = if (isUntilValid) null else Res.string.users_validation_date_format
+
     val isValid: Boolean
-        get() {
-            val untilValid =
-                untilAtInput.trim().isEmpty() || runCatching { Instant.parse(untilAtInput.trim()) }.isSuccess
-            return reason.trim().isNotEmpty() && untilValid
-        }
+        get() = reason.trim().isNotEmpty() && isUntilValid
 }
 
 data class GlobalMembershipFormState(
@@ -228,13 +231,25 @@ data class SupportGrantFormState(
 ) {
     val isEdit: Boolean get() = editingGrantId != null
 
+    val isDateValid: Boolean
+        get() =
+            isPermanent ||
+                MembershipDateCodec.parseOptionalUtcInstantEndOfDay(expiresAtInput) != null
+
+    val expiresAtErrorRes: StringResource?
+        get() =
+            when {
+                isPermanent -> null
+                expiresAtInput.trim().isEmpty() -> null
+                !isDateValid -> Res.string.users_validation_date_format
+                else -> null
+            }
+
     val isValid: Boolean
         get() {
             val companyOk = isEdit || !selectedCompanyId.isNullOrBlank()
             val permsOk = supportPermissions.isNotEmpty()
-            val dateOk =
-                isPermanent || runCatching { Instant.parse(expiresAtInput.trim()) }.isSuccess
-            return companyOk && permsOk && dateOk
+            return companyOk && permsOk && isDateValid
         }
 }
 

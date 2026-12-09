@@ -467,4 +467,31 @@ class UsersDomainModelsTest {
             ),
         )
     }
+
+    @Test
+    fun parseOptionalUtcInstantEndOfDaySupportsDisplayIsoAndInstant() {
+        assertNull(MembershipDateCodec.parseOptionalUtcInstantEndOfDay("   "))
+        assertEquals(
+            Instant.parse("2026-12-31T23:59:59Z"),
+            MembershipDateCodec.parseOptionalUtcInstantEndOfDay(" 31.12.2026 "),
+        )
+        assertEquals(
+            Instant.parse("2026-12-31T23:59:59Z"),
+            MembershipDateCodec.parseOptionalUtcInstantEndOfDay("2026-12-31"),
+        )
+        assertEquals(
+            Instant.parse("2026-12-31T10:15:00Z"),
+            MembershipDateCodec.parseOptionalUtcInstantEndOfDay("2026-12-31T10:15:00Z"),
+        )
+        assertNull(MembershipDateCodec.parseOptionalUtcInstantEndOfDay("31.02.2026"))
+        assertEquals(LocalDate(2026, 12, 31), MembershipDateCodec.parseOptionalUtcLocalDate("31.12.2026"))
+        assertEquals(
+            LocalDate(2026, 12, 31),
+            MembershipDateCodec.parseOptionalUtcLocalDate("2026-12-31T10:15:00Z"),
+        )
+        assertEquals(
+            "31.12.2026",
+            MembershipDateCodec.formatDisplayUtc(Instant.parse("2026-12-31T23:59:59Z")),
+        )
+    }
 }

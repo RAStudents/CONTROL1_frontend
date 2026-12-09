@@ -6,6 +6,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import studio.acmenra.control.core.access.domain.model.AccessOrigin
 import studio.acmenra.control.core.access.domain.model.AccessRestriction
@@ -17,6 +18,7 @@ import studio.acmenra.control.core.access.domain.model.SupportMode
 import studio.acmenra.control.core.access.domain.model.SupportPermission
 import studio.acmenra.control.core.access.domain.model.TenantPermission
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 enum class AccountStatus {
@@ -92,6 +94,29 @@ object MembershipDateCodec {
                 .padStart(2, '0')
         val year = date.year.toString().padStart(4, '0')
         return "$day.$month.$year"
+    }
+
+    /** Форматирует `Instant` в календарную дату UTC (`DD.MM.YYYY`). */
+    fun formatDisplayUtc(instant: Instant): String = formatDisplay(instant.toLocalDateTime(TimeZone.UTC).date)
+
+    /**
+     * Парсит дату (`DD.MM.YYYY` или `YYYY-MM-DD`, преобразуемую в конец дня `23:59:59Z` UTC)
+     * либо полный ISO-8601 `Instant`.
+     */
+    fun parseOptionalUtcInstantEndOfDay(raw: String): Instant? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        parseOrNull(trimmed)?.let { date ->
+            return date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC) - 1.seconds
+        }
+        return runCatching { Instant.parse(trimmed) }.getOrNull()
+    }
+
+    fun parseOptionalUtcLocalDate(raw: String): LocalDate? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        return parseOrNull(trimmed)
+            ?: runCatching { Instant.parse(trimmed).toLocalDateTime(TimeZone.UTC).date }.getOrNull()
     }
 
     fun toUtcEpochMillis(date: LocalDate): Long = date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()

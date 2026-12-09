@@ -26,4 +26,4 @@ fun createAppModule(
     )
 }
 
-val appModule = createAppModule(useMockDevices = true, useMockUsers = true)
+val appModule = createAppModule(useMockDevices = false, useMockUsers = false)

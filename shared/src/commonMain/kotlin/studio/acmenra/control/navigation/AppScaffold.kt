@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -157,6 +158,7 @@ fun AppScaffold(
                                         Text(
                                             text = stringResource(item.labelRes),
                                             style = MaterialTheme.typography.labelMedium,
+                                            textAlign = TextAlign.Center,
                                         )
                                     },
                                 )
@@ -274,6 +276,7 @@ fun AppScaffold(
                                             Text(
                                                 text = stringResource(item.labelRes),
                                                 style = MaterialTheme.typography.labelMedium,
+                                                textAlign = TextAlign.Center,
                                             )
                                         },
                                     )

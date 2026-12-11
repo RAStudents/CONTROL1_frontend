@@ -2,7 +2,11 @@ package studio.acmenra.control.feature.events.presentation.components
 
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filterNotNull
@@ -416,139 +420,77 @@ internal fun computeViewportSnapshot(
     )
 }
 
-internal sealed interface ScrollToEventResult {
-    data object Visible : ScrollToEventResult
-
-    data object PartiallyVisible : ScrollToEventResult
-
-    data object EventNotFound : ScrollToEventResult
-
-    data object Cancelled : ScrollToEventResult
-
-    data object TimedOut : ScrollToEventResult
-}
-
 internal class EventsNavigationCoordinator(
     private val coroutineScope: CoroutineScope,
     private val listState: LazyListState,
 ) {
     private var currentJob: Job? = null
     private var currentToken: Long = 0L
+    var isJumpInProgress by mutableStateOf(false)
+        private set
 
     fun navigateToEvent(
         eventId: String,
-        feedScopeKey: String,
-        sessionGeneration: Long,
-        getEventIdToLazyIndex: () -> Map<String, Int>,
-        getAllFeedEventIds: () -> Set<String>,
+        isOffscreenJump: Boolean,
+        getLazyIndex: () -> Int?,
         getSafeViewport: () -> ViewportBounds,
-        minVisibleCardHeightPx: Int,
-        onStarted: () -> Unit = {},
-        onCompleted: (ScrollToEventResult) -> Unit = {},
     ) {
         val token = ++currentToken
         currentJob?.cancel()
+        isJumpInProgress = isOffscreenJump
         currentJob =
             coroutineScope.launch {
-                onStarted()
-                val result =
-                    executeScroll(
-                        eventId = eventId,
-                        token = token,
-                        getEventIdToLazyIndex = getEventIdToLazyIndex,
-                        getAllFeedEventIds = getAllFeedEventIds,
-                        getSafeViewport = getSafeViewport,
-                        minVisibleCardHeightPx = minVisibleCardHeightPx,
-                    )
-                onCompleted(result)
+                try {
+                    if (!isOffscreenJump) {
+                        // Let the list apply the new selection and its spacing before scrolling.
+                        withFrameNanos { }
+                    }
+                    scrollToEvent(eventId, getLazyIndex, getSafeViewport)
+                } finally {
+                    if (token == currentToken) {
+                        isJumpInProgress = false
+                    }
+                }
             }
     }
 
-    private suspend fun executeScroll(
+    private suspend fun scrollToEvent(
         eventId: String,
-        token: Long,
-        getEventIdToLazyIndex: () -> Map<String, Int>,
-        getAllFeedEventIds: () -> Set<String>,
+        getLazyIndex: () -> Int?,
         getSafeViewport: () -> ViewportBounds,
-        minVisibleCardHeightPx: Int,
-    ): ScrollToEventResult {
-        var targetIdx = getEventIdToLazyIndex()[eventId]
-        if (targetIdx == null) {
-            val found =
-                withTimeoutOrNull(500L) {
-                    snapshotFlow { getEventIdToLazyIndex()[eventId] }
+    ) {
+        val targetIndex =
+            getLazyIndex()
+                ?: withTimeoutOrNull(500L) {
+                    snapshotFlow { getLazyIndex() }
                         .filterNotNull()
                         .first()
+                } ?: return
+
+        val initialItem =
+            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == eventId && it.index == targetIndex }
+        val item =
+            initialItem ?: run {
+                listState.animateScrollToItem(targetIndex, -getSafeViewport().top)
+                val latestIndex = getLazyIndex() ?: return
+                val visibleItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == eventId }
+                if (visibleItem == null && latestIndex != targetIndex) {
+                    // A live update shifted the target during the animated jump.
+                    listState.scrollToItem(latestIndex, -getSafeViewport().top)
                 }
-            if (found == null) return ScrollToEventResult.EventNotFound
-            targetIdx = found
-        }
-
-        if (token != currentToken) return ScrollToEventResult.Cancelled
-
-        val safeViewport = getSafeViewport()
-        val safeHeight = (safeViewport.bottom - safeViewport.top).coerceAtLeast(0)
-        val initialItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == eventId }
-        if (initialItem != null) {
-            val itemTop = initialItem.offset
-            val itemBottom = initialItem.offset + initialItem.size
-            val isTall = initialItem.size > safeHeight
-            if (isTall) {
-                if (itemTop in (safeViewport.top - 10)..(safeViewport.top + 10)) {
-                    return ScrollToEventResult.PartiallyVisible
-                }
-            } else if (itemTop >= safeViewport.top && itemBottom <= safeViewport.bottom) {
-                return ScrollToEventResult.Visible
+                listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == eventId } ?: return
             }
-        }
 
-        listState.animateScrollToItem(targetIdx, 0)
-
-        val itemAfter =
-            withTimeoutOrNull(800L) {
-                snapshotFlow {
-                    listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == eventId }
-                }.filterNotNull().first()
-            } ?: return ScrollToEventResult.TimedOut
-
-        if (token != currentToken) return ScrollToEventResult.Cancelled
-
-        var currentItem = itemAfter
-        for (pass in 1..2) {
-            val vp = getSafeViewport()
-            val vpHeight = (vp.bottom - vp.top).coerceAtLeast(0)
-            val isTall = currentItem.size > vpHeight
-            val adjustment =
-                EventsKeyboardNavigationHelper.calculateScrollAdjustment(
-                    itemTop = currentItem.offset,
-                    itemBottom = currentItem.offset + currentItem.size,
-                    safeTopOffset = vp.top,
-                    safeBottomOffset = vp.bottom,
-                )
-            if (kotlin.math.abs(adjustment) > 1f) {
-                listState.animateScrollBy(adjustment)
-            }
-            val refreshed = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == eventId }
-            if (refreshed != null) {
-                currentItem = refreshed
-            }
-            if (isTall) {
-                if (kotlin.math.abs(currentItem.offset - vp.top) <= 10) {
-                    return ScrollToEventResult.PartiallyVisible
-                }
-            } else if (currentItem.offset >= vp.top && (currentItem.offset + currentItem.size) <= vp.bottom) {
-                return ScrollToEventResult.Visible
-            }
-        }
-
-        val finalVp = getSafeViewport()
-        val finalHeight = (finalVp.bottom - finalVp.top).coerceAtLeast(0)
-        return if (currentItem.size > finalHeight) {
-            ScrollToEventResult.PartiallyVisible
-        } else if (currentItem.offset >= finalVp.top && (currentItem.offset + currentItem.size) <= finalVp.bottom) {
-            ScrollToEventResult.Visible
-        } else {
-            ScrollToEventResult.PartiallyVisible
+        val viewport = getSafeViewport()
+        val adjustment =
+            EventsKeyboardNavigationHelper.calculateScrollAdjustment(
+                itemTop = item.offset,
+                itemBottom = item.offset + item.size,
+                safeTopOffset = viewport.top,
+                safeBottomOffset = viewport.bottom,
+            )
+        if (adjustment != 0f) {
+            listState.animateScrollBy(adjustment)
         }
     }
 
@@ -556,5 +498,6 @@ internal class EventsNavigationCoordinator(
         currentToken++
         currentJob?.cancel()
         currentJob = null
+        isJumpInProgress = false
     }
 }

@@ -3,11 +3,12 @@ package studio.acmenra.control.feature.events.realtime
 import androidx.compose.foundation.lazy.LazyListState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import studio.acmenra.control.feature.events.data.realtime.EventsSessionProcessor
 import studio.acmenra.control.feature.events.data.realtime.SessionCommand
@@ -409,28 +410,37 @@ class EventsComprehensivePRReviewTests {
     // =========================================================================
 
     @Test
-    fun testNavigationCoordinator_CancelPreventsStaleCompletion() =
+    fun testNavigationCoordinator_CancelWhileWaitingForTargetClearsProgress() =
         runTest {
-            val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-            val listState = LazyListState(0, 0)
-            val coordinator = EventsNavigationCoordinator(scope, listState)
-
-            var completedFirst = false
+            val coordinator = EventsNavigationCoordinator(backgroundScope, LazyListState())
             coordinator.navigateToEvent(
                 eventId = "e1",
-                feedScopeKey = "scope1",
-                sessionGeneration = 1L,
-                getEventIdToLazyIndex = { emptyMap() },
-                getAllFeedEventIds = { setOf("e1") },
+                isOffscreenJump = true,
+                getLazyIndex = { null },
                 getSafeViewport = { ViewportBounds(0, 500) },
-                minVisibleCardHeightPx = 24,
-                onCompleted = { completedFirst = true },
             )
+            runCurrent()
+            assertTrue(coordinator.isJumpInProgress)
 
-            // Immediately cancel or start another
             coordinator.cancel()
-            assertFalse(completedFirst, "Cancelled navigation must not report success")
-            scope.cancel()
+            runCurrent()
+            assertFalse(coordinator.isJumpInProgress)
+        }
+
+    @Test
+    fun testNavigationCoordinator_OnlyLatestJumpOwnsProgress() =
+        runTest {
+            val coordinator = EventsNavigationCoordinator(backgroundScope, LazyListState())
+            coordinator.navigateToEvent("e1", true, { null }, { ViewportBounds(0, 500) })
+            runCurrent()
+
+            coordinator.navigateToEvent("e2", true, { null }, { ViewportBounds(0, 500) })
+            runCurrent()
+            assertTrue(coordinator.isJumpInProgress)
+
+            advanceTimeBy(500)
+            runCurrent()
+            assertFalse(coordinator.isJumpInProgress)
         }
 
     // =========================================================================

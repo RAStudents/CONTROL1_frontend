@@ -44,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -69,6 +70,9 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -459,9 +463,12 @@ internal fun EventsList(
     val (minIdx, maxIdx) = minMaxVisibleEventLazyIndices.value
 
     val navigationCoordinator =
-        remember(listState, coroutineScope) {
+        remember(listState, coroutineScope, feedScopeKey, feedSessionGeneration) {
             EventsNavigationCoordinator(coroutineScope, listState)
         }
+    DisposableEffect(navigationCoordinator) {
+        onDispose { navigationCoordinator.cancel() }
+    }
 
     // Reconcile trackerState after each layout pass using actuallyVisibleEventKeys
     LaunchedEffect(viewportSnapshot, events) {
@@ -800,13 +807,13 @@ internal fun EventsList(
         }
     }
 
-    // Selection action: selection only!
+    // Keep repeated key presses relative to the latest selection before the next recomposition.
+    var keyboardSelectionId by remember(feedScopeKey, selectedEventId) { mutableStateOf(selectedEventId) }
     val openEvent: (Event) -> Unit = { event ->
-        if (!isCompact && event.id == selectedEventId) {
-            onSelectEvent(null)
-        } else {
-            onSelectEvent(event.id)
-        }
+        navigationCoordinator.cancel()
+        val newId = event.id.takeUnless { !isCompact && it == keyboardSelectionId }
+        keyboardSelectionId = newId
+        onSelectEvent(newId)
     }
 
     // Automatic pagination guarded by cursor gate
@@ -882,7 +889,18 @@ internal fun EventsList(
         )
     }
 
-    // Keyboard navigation handler
+    val currentEventIdToLazyIndex by rememberUpdatedState(eventIdToLazyIndex)
+    val currentAllFeedEventIds by rememberUpdatedState(allFeedEventIds)
+    val currentSafeViewportBounds by rememberUpdatedState(getSafeViewportBounds)
+    val navigateToEvent: (String, Boolean) -> Unit = { eventId, isOffscreenJump ->
+        navigationCoordinator.navigateToEvent(
+            eventId = eventId,
+            isOffscreenJump = isOffscreenJump,
+            getLazyIndex = { currentEventIdToLazyIndex[eventId]?.takeIf { eventId in currentAllFeedEventIds } },
+            getSafeViewport = { currentSafeViewportBounds() },
+        )
+    }
+
     val handleKeyEvent: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { keyEvent ->
         EventsKeyboardNavigationHelper.handleNavigationKey(
             key = keyEvent.key,
@@ -892,25 +910,15 @@ internal fun EventsList(
             isShiftPressed = keyEvent.isShiftPressed,
             isKeyDown = keyEvent.type == KeyEventType.KeyDown,
             events = events,
-            selectedEventId = selectedEventId,
+            selectedEventId = keyboardSelectionId,
             isCompact = isCompact,
             onSelectEvent = { newId ->
-                val eventToOpen = events.firstOrNull { it.id == newId }
-                if (eventToOpen != null) {
-                    openEvent(eventToOpen)
-                    navigationCoordinator.navigateToEvent(
-                        eventId = eventToOpen.id,
-                        feedScopeKey = currentFeedScopeKey,
-                        sessionGeneration = feedSessionGeneration,
-                        getEventIdToLazyIndex = { eventIdToLazyIndex },
-                        getAllFeedEventIds = { allFeedEventIds },
-                        getSafeViewport = getSafeViewportBounds,
-                        minVisibleCardHeightPx = minVisibleCardHeightPx,
-                        onStarted = { isJumpInFlight = true },
-                        onCompleted = { isJumpInFlight = false },
-                    )
-                } else if (newId == null) {
-                    onSelectEvent(null)
+                keyboardSelectionId = newId
+                onSelectEvent(newId)
+                if (newId == null) {
+                    navigationCoordinator.cancel()
+                } else {
+                    navigateToEvent(newId, false)
                 }
             },
         )
@@ -941,7 +949,18 @@ internal fun EventsList(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .clipToBounds(),
+                    .clipToBounds()
+                    .pointerInput(navigationCoordinator) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val hasVerticalDelta = event.changes.any { it.scrollDelta.y != 0f }
+                                if (event.type == PointerEventType.Scroll && hasVerticalDelta) {
+                                    navigationCoordinator.cancel()
+                                }
+                            }
+                        }
+                    },
             contentPadding =
                 PaddingValues(
                     bottom = if (isCompact) AmberDimens.NavBarHeight else AmberDimens.EventsListFooterPadding,
@@ -1105,18 +1124,13 @@ internal fun EventsList(
                         visibleState = transitionState,
                         enter = enterTransition,
                         exit = exitTransition,
-                        modifier =
-                            Modifier.animateItem(
-                                fadeInSpec = motion.fastEffectsSpec(),
-                                fadeOutSpec = motion.fastEffectsSpec(),
-                                placementSpec = motion.fastSpatialSpec(),
-                            ),
+                        // Keep the live transition inside the row's measured bounds.
+                        modifier = Modifier.clipToBounds(),
                     ) {
                         Box(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .zIndex(if (isVisuallySelected) 1f else 0f)
                                     .padding(top = targetTopGap),
                         ) {
                             EventCard(
@@ -1205,16 +1219,15 @@ internal fun EventsList(
             }
         }
 
-        // Overlay Indicator Pill
+        val isPillBusy =
+            isJumpInFlight ||
+                navigationCoordinator.isJumpInProgress ||
+                isHistoryRefreshInFlight ||
+                activeFlushContext != null
         val (pillStatus, displayDirection, directionalCount) =
-            remember(
-                headResolution,
-                isJumpInFlight,
-                isHistoryRefreshInFlight,
-                activeFlushContext,
-            ) {
+            remember(headResolution, isPillBusy) {
                 when {
-                    isJumpInFlight || isHistoryRefreshInFlight || activeFlushContext != null -> {
+                    isPillBusy -> {
                         val count =
                             when (headResolution) {
                                 is OffscreenHeadResolution.Ready -> headResolution.directionalCount
@@ -1294,27 +1307,12 @@ internal fun EventsList(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             onClick = {
-                                if (isJumpInFlight ||
-                                    isHistoryRefreshInFlight ||
-                                    activeFlushContext != null
-                                ) {
-                                    return@clickable
-                                }
+                                if (isPillBusy) return@clickable
                                 when (headResolution) {
                                     is OffscreenHeadResolution.Ready -> {
                                         when (val target = headResolution.target) {
                                             is OffscreenJumpTarget.LoadedEvent -> {
-                                                navigationCoordinator.navigateToEvent(
-                                                    eventId = target.eventId,
-                                                    feedScopeKey = currentFeedScopeKey,
-                                                    sessionGeneration = feedSessionGeneration,
-                                                    getEventIdToLazyIndex = { eventIdToLazyIndex },
-                                                    getAllFeedEventIds = { allFeedEventIds },
-                                                    getSafeViewport = getSafeViewportBounds,
-                                                    minVisibleCardHeightPx = minVisibleCardHeightPx,
-                                                    onStarted = { isJumpInFlight = true },
-                                                    onCompleted = { isJumpInFlight = false },
-                                                )
+                                                navigateToEvent(target.eventId, true)
                                             }
                                             is OffscreenJumpTarget.PendingNewerAtTop -> {
                                                 presentationState.isAutoFlushSuppressedAtTop = true
@@ -1340,17 +1338,7 @@ internal fun EventsList(
                                         }
                                     }
                                     is OffscreenHeadResolution.AwaitingLayout -> {
-                                        navigationCoordinator.navigateToEvent(
-                                            eventId = headResolution.targetEventId,
-                                            feedScopeKey = currentFeedScopeKey,
-                                            sessionGeneration = feedSessionGeneration,
-                                            getEventIdToLazyIndex = { eventIdToLazyIndex },
-                                            getAllFeedEventIds = { allFeedEventIds },
-                                            getSafeViewport = getSafeViewportBounds,
-                                            minVisibleCardHeightPx = minVisibleCardHeightPx,
-                                            onStarted = { isJumpInFlight = true },
-                                            onCompleted = { isJumpInFlight = false },
-                                        )
+                                        navigateToEvent(headResolution.targetEventId, true)
                                     }
                                     OffscreenHeadResolution.Empty -> Unit
                                 }

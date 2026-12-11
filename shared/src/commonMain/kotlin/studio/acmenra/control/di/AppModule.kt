@@ -20,7 +20,10 @@ fun createAppModule(
 ) = module {
     includes(
         networkModule,
-        createAccessModule(grantMockGlobalUsersManage = useMockUsers),
+        createAccessModule(
+            grantMockGlobalUsersManage = useMockUsers,
+            grantMockCompaniesPermissions = useMockCompanies,
+        ),
         authModule,
         eventsModule,
         if (useMockDevices) devicesMockEnvironmentModule else devicesModule,
@@ -30,9 +33,4 @@ fun createAppModule(
     )
 }
 
-val appModule =
-    createAppModule(
-        useMockDevices = false,
-        useMockUsers = false,
-        useMockCompanies = false,
-    )
+val appModule = createAppModule()

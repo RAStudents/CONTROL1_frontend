@@ -106,7 +106,6 @@ class GlobalUsersViewModel(
     private var listGeneration: Long = 0L
     private var listJob: Job? = null
     private var nextPageJob: Job? = null
-    private var searchDebounceJob: Job? = null
     private var detailJob: Job? = null
     private var historyJob: Job? = null
     private var lastAppliedInitialUserId: String? = initialUserId
@@ -165,15 +164,9 @@ class GlobalUsersViewModel(
     }
 
     fun onSearchQueryChanged(query: String) {
+        if (query == _state.value.searchQuery) return
         _state.update { it.copy(searchQuery = query) }
-        searchDebounceJob?.cancel()
-        searchDebounceJob =
-            viewModelScope.launch {
-                if (searchDebounceMs > 0L) {
-                    delay(searchDebounceMs)
-                }
-                loadFirstPage()
-            }
+        loadFirstPage(debounce = true)
     }
 
     fun onAccountStatusFilterChanged(filter: GlobalAccountStatusFilter) {
@@ -1354,7 +1347,7 @@ class GlobalUsersViewModel(
         }
     }
 
-    private fun loadFirstPage() {
+    private fun loadFirstPage(debounce: Boolean = false) {
         listJob?.cancel()
         nextPageJob?.cancel()
         val generation = ++listGeneration
@@ -1372,6 +1365,9 @@ class GlobalUsersViewModel(
         _state.update {
             it.copy(
                 isInitialLoading = true,
+                items = emptyList(),
+                nextCursor = null,
+                hasMore = false,
                 initialLoadError = false,
                 isLoadingNextPage = false,
                 paginationError = false,
@@ -1379,6 +1375,7 @@ class GlobalUsersViewModel(
         }
         listJob =
             viewModelScope.launch {
+                if (debounce) delay(searchDebounceMs)
                 val res = getGlobalUsersUseCase(query)
                 if (generation != listGeneration) return@launch
                 when (res) {

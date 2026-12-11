@@ -4,17 +4,7 @@ import com.russhwolf.settings.Settings
 import kotlinx.serialization.json.Json
 import studio.acmenra.control.core.network.model.TokenPair
 
-/**
- * Insecure token storage implementation backed by [Settings].
- *
- * Warning: Tokens are stored in plaintext (e.g. SharedPreferences on Android, localStorage on Web
- * where it is vulnerable to XSS). Do NOT use this as a secure token storage in production.
- *
- * TODO: Implement secure platform-specific [TokenStorage] implementations:
- *   - Android: Android Keystore / EncryptedSharedPreferences
- *   - iOS: Keychain Services
- *   - Web: Secure HttpOnly cookie session or a dedicated in-memory / WebCrypto mechanism
- */
+/** Legacy plaintext format, retained to migrate existing installations. */
 class SettingsTokenStorage(
     private val settings: Settings = Settings(),
     private val json: Json = Json { ignoreUnknownKeys = true },

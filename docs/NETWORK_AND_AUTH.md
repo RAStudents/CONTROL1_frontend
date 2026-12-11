@@ -101,9 +101,8 @@ val config = ApiConfig(
 
 Интерфейс `TokenStorage` абстрагирует сохранение пары токенов (`accessToken`, `refreshToken`).
 
-* Реализация `SettingsTokenStorage` использует библиотеку `multiplatform-settings`:
-  * На Android: платформенные `SharedPreferences` (или `EncryptedSharedPreferences`).
-  * На Wasm: `localStorage` браузера.
+* Android хранит пару токенов в атомарно записываемом файле в `noBackupFilesDir`. Для каждой записи AES-GCM использует новый IV, а ключ находится в Android Keystore. При первом запуске после обновления клиент переносит прежнюю запись из Settings.
+* Web хранит пару токенов в памяти текущей вкладки и очищает старую запись в localStorage. После перезагрузки страницы или открытия новой вкладки нужен повторный вход.
 * Токены проверяются на валидность методом `isValid()` (`isNotBlank()` для обоих токенов).
 
 ### 2.4. Менеджер сессий (`SessionManager`)

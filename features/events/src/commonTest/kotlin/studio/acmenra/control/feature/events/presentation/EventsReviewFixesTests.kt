@@ -101,6 +101,7 @@ import studio.acmenra.control.feature.events.presentation.components.OffscreenQu
 import studio.acmenra.control.feature.events.presentation.components.PendingNewerFlushContext
 import studio.acmenra.control.feature.events.presentation.components.PendingNewerFlushReason
 import studio.acmenra.control.feature.events.presentation.components.mergeExitingEvents
+import studio.acmenra.control.feature.events.presentation.components.retainVisibleRemovals
 import studio.acmenra.control.feature.events.presentation.platform.ExportFileSaver
 import studio.acmenra.control.feature.events.presentation.util.EventDateDisplayFormatter
 import kotlin.test.AfterTest
@@ -1903,6 +1904,16 @@ class EventsReviewFixesTests {
             assertEquals(listOf("ev-4"), vm.state.value.liveCreatedIds)
             assertEquals(6L, vm.state.value.liveBatchId)
         }
+
+    @Test
+    fun onlyFormerlyVisibleRemovalsStayUntilExitAndReappearingRowsAreReleased() {
+        val previous = listOf(sampleEvent("one"), sampleEvent("two"), sampleEvent("three"))
+        val remaining = previous.take(1)
+        val exits = retainVisibleRemovals(previous, setOf("one"), setOf("two", "three"), listOf("two"), emptyMap(), 7)
+        assertEquals(listOf("one", "two"), mergeExitingEvents(remaining, exits).map { it.id })
+        assertEquals(7L, exits.getValue("two").generation)
+        assertTrue(retainVisibleRemovals(remaining, setOf("one", "two"), emptySet(), emptyList(), exits, 8).isEmpty())
+    }
 
     @Test
     fun testMergeExitingEventsPreservesCorrectChronologicalPosition() {

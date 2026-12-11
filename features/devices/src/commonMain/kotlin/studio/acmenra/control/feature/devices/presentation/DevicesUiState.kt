@@ -59,6 +59,7 @@ data class DevicesUiState(
     val locationForm: LocationFormState? = null,
     val deviceForm: DeviceFormState? = null,
     val notices: List<Notice> = emptyList(),
+    val detailsSessionRevision: Long? = null,
 ) {
     val editingLocationDevicesCount: Int
         get() {

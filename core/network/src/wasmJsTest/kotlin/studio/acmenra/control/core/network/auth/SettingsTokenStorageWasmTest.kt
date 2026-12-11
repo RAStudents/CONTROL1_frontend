@@ -7,27 +7,17 @@ import kotlin.test.assertNull
 
 class SettingsTokenStorageWasmTest {
     @Test
-    fun testSettingsTokenStoragePersistenceInWasmBrowser() {
-        val storage1 = SettingsTokenStorage()
-        storage1.clear()
-        assertNull(storage1.getTokens())
-
-        val testTokens =
-            TokenPair(
-                accessToken = "test_access_token_wasm_persistence",
-                refreshToken = "test_refresh_token_wasm_persistence",
-            )
-        storage1.saveTokens(testTokens)
-        assertEquals(testTokens, storage1.getTokens())
-
-        // Simulating reload / new instance lifecycle
-        val storage2 = SettingsTokenStorage()
-        assertEquals(testTokens, storage2.getTokens())
-
-        storage2.clear()
-        assertNull(storage2.getTokens())
-
-        val storage3 = SettingsTokenStorage()
-        assertNull(storage3.getTokens())
+    fun memorySessionClearsLegacyTokensAndExpiresOnReload() {
+        val legacy = SettingsTokenStorage()
+        val pair = TokenPair(accessToken = "access", refreshToken = "refresh")
+        legacy.saveTokens(pair)
+        val session = BrowserTokenStorage()
+        assertNull(legacy.getTokens())
+        session.saveTokens(pair)
+        assertEquals(pair, session.getTokens())
+        assertNull(legacy.getTokens())
+        assertNull(BrowserTokenStorage().getTokens())
+        session.clear()
+        assertNull(session.getTokens())
     }
 }

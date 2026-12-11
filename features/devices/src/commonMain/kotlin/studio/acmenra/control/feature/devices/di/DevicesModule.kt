@@ -4,10 +4,12 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import studio.acmenra.control.core.network.auth.SessionManager
+import studio.acmenra.control.feature.devices.data.DeviceHistoryRepository
 import studio.acmenra.control.feature.devices.data.datasource.DevicesRemoteDataSource
 import studio.acmenra.control.feature.devices.data.datasource.KtorDevicesRemoteDataSource
 import studio.acmenra.control.feature.devices.data.datasource.MockDevicesDataStore
 import studio.acmenra.control.feature.devices.data.datasource.MockDevicesRemoteDataSource
+import studio.acmenra.control.feature.devices.data.datasource.mockDeviceHistoryRepository
 import studio.acmenra.control.feature.devices.data.repository.DevicesRepositoryImpl
 import studio.acmenra.control.feature.devices.domain.repository.DevicesRepository
 import studio.acmenra.control.feature.devices.domain.usecase.CreateDeviceUseCase
@@ -46,6 +48,7 @@ val devicesCommonModule =
                 createDeviceUseCase = get(),
                 updateDeviceUseCase = get(),
                 deleteDeviceUseCase = get(),
+                detailsRepository = getOrNull(),
             )
         }
     }
@@ -87,6 +90,8 @@ val devicesMockModule =
 val devicesMockEnvironmentModule =
     module {
         includes(devicesCommonModule, devicesMockModule)
+
+        single<DeviceHistoryRepository> { mockDeviceHistoryRepository() }
 
         single<DevicesRemoteDataSource> {
             get<DevicesRemoteDataSource>(named("mock"))

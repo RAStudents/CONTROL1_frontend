@@ -5,15 +5,15 @@ import org.koin.dsl.module
 import studio.acmenra.control.core.network.auth.AccessInvalidationDispatcher
 import studio.acmenra.control.core.network.auth.AccessInvalidationListener
 import studio.acmenra.control.core.network.auth.SessionManager
-import studio.acmenra.control.core.network.auth.SettingsTokenStorage
 import studio.acmenra.control.core.network.auth.TokenStorage
+import studio.acmenra.control.core.network.auth.platformTokenStorage
 import studio.acmenra.control.core.network.client.ApiConfig
 import studio.acmenra.control.core.network.client.HttpClientFactory
 
 val networkModule =
     module {
         single<TokenStorage> {
-            SettingsTokenStorage()
+            platformTokenStorage()
         }
 
         single {

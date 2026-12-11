@@ -46,8 +46,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -140,14 +142,14 @@ internal class EventsListPresentationState(
     var exitLifecycleVersion by mutableStateOf(0L)
     var preRefreshSnapshotId by mutableStateOf<String?>(null)
     var exitingIds by mutableStateOf<Set<String>>(emptySet())
-    val exitingEvents = mutableMapOf<String, ExitingEventRecord>()
+    var exitingEvents: Map<String, ExitingEventRecord> = emptyMap()
     val exitingGenerations = mutableMapOf<String, Long>()
     var exitGenerationCounter by mutableStateOf(0L)
     var anchor by mutableStateOf<EventsScrollAnchor?>(null)
     var anchorEventId by mutableStateOf<String?>(null)
     var anchorOffsetPx by mutableStateOf(0)
     var priorSnapshotIds by mutableStateOf<List<String>>(emptyList())
-    val eventCache = mutableMapOf<String, Event>()
+    var previousEvents: List<Event> = emptyList()
     val animatedEventIds = mutableSetOf<String>()
     val completedEnterIds = mutableSetOf<String>()
     var liveEnterIds by mutableStateOf<Set<String>>(emptySet())
@@ -213,11 +215,9 @@ internal fun EventsList(
     var isJumpInFlight by presentationState::isJumpInFlight
     var isHistoryRefreshInFlight by remember { mutableStateOf(false) }
     var preRefreshSnapshotId by presentationState::preRefreshSnapshotId
-    var exitingIds by presentationState::exitingIds
     var anchorEventId by presentationState::anchorEventId
     var anchorOffsetPx by presentationState::anchorOffsetPx
     var priorSnapshotIds by presentationState::priorSnapshotIds
-    val eventCache = presentationState.eventCache
     val animatedEventIds = presentationState.animatedEventIds
 
     // Up-to-date state callbacks
@@ -253,8 +253,8 @@ internal fun EventsList(
             presentationState.isAutoFlushSuppressedAtTop = false
             isHistoryRefreshInFlight = false
             preRefreshSnapshotId = null
-            exitingIds = emptySet()
-            presentationState.exitingEvents.clear()
+            presentationState.exitingIds = emptySet()
+            presentationState.exitingEvents = emptyMap()
             presentationState.exitGenerationCounter = 0L
             presentationState.exitLifecycleVersion++
             animatedEventIds.clear()
@@ -345,12 +345,52 @@ internal fun EventsList(
         }
     }
 
-    val allFeedEventIds = remember(events) { events.map { it.id }.toSet() }
+    val eventPositions = remember(events) { events.mapIndexed { index, event -> event.id to index }.toMap() }
+    val allFeedEventIds = eventPositions.keys
+    // Capture the previous layout before LazyColumn receives the new item provider.
+    val removedIds =
+        remember(liveRemovedIds, pendingPresentationDeltas) {
+            pendingPresentationDeltas.flatMapTo(liveRemovedIds.toMutableSet()) { it.removedEventIds }
+        }
+    val exits =
+        remember(presentationState, events, removedIds) {
+            val visibleKeys =
+                if (removedIds.isEmpty()) {
+                    emptyList()
+                } else {
+                    listState.layoutInfo.visibleItemsInfo.mapNotNull {
+                        it.key as? String
+                    }
+                }
+            mutableStateMapOf<String, ExitingEventRecord>().apply {
+                putAll(
+                    retainVisibleRemovals(
+                        previousEvents = presentationState.previousEvents,
+                        activeIds = allFeedEventIds,
+                        removedIds = removedIds,
+                        visibleKeys = visibleKeys,
+                        existing = presentationState.exitingEvents,
+                        generation = liveBatchId,
+                    ),
+                )
+            }
+        }
+    val exitRecords = exits.toMap()
+    val exitingIds = exitRecords.keys
+    SideEffect {
+        presentationState.previousEvents = events
+        presentationState.exitingEvents = exitRecords
+        presentationState.exitingIds = exitingIds
+    }
+    val awaitingLayoutIds =
+        remember(trackerState.entries) {
+            trackerState.entries.filter { it.phase == LiveEventPhase.AWAITING_LAYOUT }.map { it.eventId }
+        }
 
     // Displayed events: merges active feed events with retained exiting events
     val displayedEvents =
-        remember(events, exitingIds) {
-            mergeExitingEvents(events, presentationState.exitingEvents)
+        remember(events, exitRecords) {
+            mergeExitingEvents(events, exitRecords)
         }
 
     // Group events by date
@@ -408,6 +448,7 @@ internal fun EventsList(
         footerPaddingPx,
         bottomGapPx,
         minVisibleCardHeightPx,
+        awaitingLayoutIds,
     ) {
         derivedStateOf {
             val layoutInfo = listState.layoutInfo
@@ -423,6 +464,7 @@ internal fun EventsList(
                 sessionGeneration = feedSessionGeneration,
                 feedRevision = currentFeedRevision,
                 listState = listState,
+                awaitingLayoutIds = awaitingLayoutIds,
                 eventIdToLazyIndex = eventIdToLazyIndex,
                 allFeedEventIds = allFeedEventIds,
                 safeTopOffset = safeTopOffset,
@@ -471,7 +513,7 @@ internal fun EventsList(
     }
 
     // Reconcile trackerState after each layout pass using actuallyVisibleEventKeys
-    LaunchedEffect(viewportSnapshot, events) {
+    LaunchedEffect(viewportSnapshot, events, trackerState.lastRegisteredBatchId) {
         val reconciledTracker =
             LiveEventTrackerReducer.reconcileAfterLayout(
                 state = trackerState,
@@ -496,52 +538,17 @@ internal fun EventsList(
         }
     }
 
-    // Cache event instances
-    LaunchedEffect(events) {
-        events.forEach { eventCache[it.id] = it }
+    val onExitAnimationFinished by rememberUpdatedState<(String, Long) -> Unit> { id, generation ->
+        if (exits[id]?.generation == generation) exits.remove(id)
     }
 
-    // Manage exit retention for removed events
-    LaunchedEffect(events, liveRemovedIds) {
-        val currentEventIds = events.map { it.id }.toSet()
-        val currentVisibleKeys = visibleEventKeys.value
-        val newExiting = mutableSetOf<String>()
-
-        for (id in liveRemovedIds) {
-            if (id !in currentEventIds && eventCache.containsKey(id) && id in currentVisibleKeys) {
-                newExiting.add(id)
-                val gen = ++presentationState.exitGenerationCounter
-                val ev = eventCache[id]
-                if (ev != null) {
-                    presentationState.exitingEvents[id] = ExitingEventRecord(ev, gen)
-                }
-            } else if (id !in currentEventIds && id !in currentVisibleKeys) {
-                eventCache.remove(id)
-            }
-        }
-
-        // Cancel exit for any event that reappears in currentEventIds
-        val reappeared = exitingIds.filter { it in currentEventIds }
-        if (reappeared.isNotEmpty()) {
-            for (id in reappeared) {
-                presentationState.exitingEvents.remove(id)
-            }
-        }
-
-        val updatedExiting = (exitingIds - reappeared.toSet()) + newExiting
-        if (updatedExiting != exitingIds) {
-            exitingIds = updatedExiting
-        }
-        eventCache.keys.retainAll(currentEventIds + exitingIds)
-    }
-
-    val onExitAnimationFinished: (String, Long) -> Unit = { finishedId, finishedGen ->
-        val record = presentationState.exitingEvents[finishedId]
-        if (record != null && record.generation == finishedGen) {
-            presentationState.exitingEvents.remove(finishedId)
-            exitingIds = exitingIds - finishedId
-            if (currentEvents.none { it.id == finishedId }) {
-                eventCache.remove(finishedId)
+    // Lazy rows can leave composition mid-animation. Release their retained records as well.
+    exitingIds.forEach { id ->
+        val generation = exits[id]?.generation
+        LaunchedEffect(id, generation) {
+            if (generation != null) {
+                kotlinx.coroutines.delay(600L)
+                onExitAnimationFinished(id, generation)
             }
         }
     }
@@ -578,7 +585,7 @@ internal fun EventsList(
         }
     }
 
-    LaunchedEffect(events) {
+    LaunchedEffect(events, eventIdToLazyIndex) {
         val currentAnchor = presentationState.anchor
         val anchorId = currentAnchor?.eventId ?: anchorEventId
         if (!isAtTopState.value &&
@@ -845,7 +852,7 @@ internal fun EventsList(
                         .lastOrNull { it in allFeedEventIds }
                 val lastEventIndex =
                     if (lastVisibleEventId != null) {
-                        events.indexOfFirst { it.id == lastVisibleEventId }
+                        eventPositions[lastVisibleEventId] ?: -1
                     } else {
                         -1
                     }
@@ -1108,7 +1115,7 @@ internal fun EventsList(
                         }
                     }
 
-                    val exitGen = presentationState.exitingEvents[event.id]?.generation ?: 0L
+                    val exitGen = exits[event.id]?.generation ?: 0L
                     LaunchedEffect(isExiting, transitionState, exitGen) {
                         if (isExiting) {
                             withTimeoutOrNull(600L) {

@@ -27,6 +27,7 @@ import studio.acmenra.control.core.ui.generated.resources.devices_polling_error
 import studio.acmenra.control.core.ui.notice.Notice
 import studio.acmenra.control.core.ui.notice.NoticeText
 import studio.acmenra.control.core.ui.notice.NoticeType
+import studio.acmenra.control.feature.devices.data.DeviceHistoryRepository
 import studio.acmenra.control.feature.devices.domain.model.DeviceItem
 import studio.acmenra.control.feature.devices.domain.model.DeviceLocation
 import studio.acmenra.control.feature.devices.domain.model.DevicesListFilterAndSort
@@ -51,6 +52,7 @@ class DevicesViewModel(
     private val createDeviceUseCase: CreateDeviceUseCase,
     private val updateDeviceUseCase: UpdateDeviceUseCase,
     private val deleteDeviceUseCase: DeleteDeviceUseCase,
+    internal val detailsRepository: DeviceHistoryRepository? = null,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(DevicesUiState(companyId = initialCompanyId))
     val uiState: StateFlow<DevicesUiState> = _uiState.asStateFlow()
@@ -117,6 +119,10 @@ class DevicesViewModel(
                                 }
                             state.copy(
                                 companyId = ctx.companyId,
+                                detailsSessionRevision =
+                                    tenantState.sessionRevision.takeIf {
+                                        canRead && !ctx.requiresImmediateRevalidation
+                                    },
                                 canCreate = canCreate,
                                 canUpdate = canUpdate,
                                 canDelete = canDelete,
@@ -138,6 +144,7 @@ class DevicesViewModel(
                         stopPolling()
                         _uiState.update {
                             it.copy(
+                                detailsSessionRevision = null,
                                 canCreate = false,
                                 canUpdate = false,
                                 canDelete = false,
@@ -401,7 +408,6 @@ class DevicesViewModel(
                         mapMutationError(
                             error = result.error,
                             isLocationDelete = false,
-                            isLocationCreate = form.locationId == null,
                         )
                     _uiState.update { state ->
                         state.copy(locationForm = state.locationForm?.copy(isSubmitting = false, errorRes = errorRes))
@@ -581,7 +587,6 @@ class DevicesViewModel(
                         mapMutationError(
                             error = result.error,
                             isLocationDelete = false,
-                            isLocationCreate = false,
                         )
                     _uiState.update { state ->
                         state.copy(deviceForm = state.deviceForm?.copy(isSubmitting = false, errorRes = errorRes))
@@ -617,7 +622,6 @@ class DevicesViewModel(
                         mapMutationError(
                             error = result.error,
                             isLocationDelete = false,
-                            isLocationCreate = false,
                         )
                     _uiState.update { state ->
                         state.copy(
@@ -687,7 +691,6 @@ class DevicesViewModel(
     private fun mapMutationError(
         error: DevicesOperationError,
         isLocationDelete: Boolean,
-        isLocationCreate: Boolean = false,
     ) = when (error) {
         is DevicesOperationError.Network -> Res.string.devices_error_no_connection
 
@@ -698,12 +701,7 @@ class DevicesViewModel(
                 Res.string.devices_error_conflict_duplicate
             }
 
-        is DevicesOperationError.NotFound ->
-            if (isLocationCreate) {
-                Res.string.devices_error_no_connection
-            } else {
-                Res.string.devices_error_not_found
-            }
+        is DevicesOperationError.NotFound -> Res.string.devices_error_not_found
 
         is DevicesOperationError.Locked -> Res.string.devices_error_locked
         is DevicesOperationError.ValidationError -> Res.string.devices_error_validation

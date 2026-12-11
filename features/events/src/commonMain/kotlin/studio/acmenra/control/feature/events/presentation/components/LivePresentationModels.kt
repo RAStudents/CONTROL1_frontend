@@ -264,6 +264,31 @@ internal data class ExitingEventRecord(
     val wasFirstInDayGroup: Boolean = false,
 )
 
+internal fun retainVisibleRemovals(
+    previousEvents: List<Event>,
+    activeIds: Set<String>,
+    removedIds: Set<String>,
+    visibleKeys: List<String>,
+    existing: Map<String, ExitingEventRecord>,
+    generation: Long,
+): Map<String, ExitingEventRecord> {
+    val retained = existing.filterKeys { it !in activeIds }.toMutableMap()
+    val missing = visibleKeys.filter { it in removedIds && it !in activeIds && it !in retained }.toSet()
+    if (missing.isEmpty()) return retained
+    previousEvents.forEachIndexed { index, event ->
+        if (event.id in missing) {
+            retained[event.id] =
+                ExitingEventRecord(
+                    event = event,
+                    generation = generation,
+                    originalIndex = index,
+                    predecessorId = previousEvents.getOrNull(index - 1)?.id,
+                )
+        }
+    }
+    return retained
+}
+
 internal fun mergeExitingEvents(
     currentEvents: List<Event>,
     exitingEvents: Map<String, ExitingEventRecord>,
@@ -332,6 +357,7 @@ internal fun computeViewportSnapshot(
     sessionGeneration: Long,
     feedRevision: Long,
     listState: LazyListState,
+    awaitingLayoutIds: List<String>,
     eventIdToLazyIndex: Map<String, Int>,
     allFeedEventIds: Set<String>,
     safeTopOffset: Int,
@@ -394,7 +420,8 @@ internal fun computeViewportSnapshot(
     val confirmedOffscreenIds = mutableSetOf<String>()
     if (minEventLazyIndex != null && maxEventLazyIndex != null) {
         val isAtTop = listState.firstVisibleItemIndex == 0
-        for ((eventId, targetIdx) in eventIdToLazyIndex) {
+        for (eventId in awaitingLayoutIds) {
+            val targetIdx = eventIdToLazyIndex[eventId] ?: continue
             if (eventId in layoutVisibleEventIds) continue
             if (targetIdx < minEventLazyIndex) {
                 if (!isAtTop) {

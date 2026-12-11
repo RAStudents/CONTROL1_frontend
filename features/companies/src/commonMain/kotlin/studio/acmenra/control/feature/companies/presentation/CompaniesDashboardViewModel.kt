@@ -199,7 +199,8 @@ class CompaniesDashboardViewModel(
     fun onRetryLoad() {
         if (!_state.value.canViewDashboard) return
         stopPollingOn403 = false
-        pollGeneration++
+        pollJob?.cancel()
+        pollJob = null
         syncPollingState()
         fetchDashboard(forceRefresh = true, showInitialLoading = _state.value.snapshot == null)
     }
@@ -208,7 +209,8 @@ class CompaniesDashboardViewModel(
         val current = _state.value
         if (!current.canViewDashboard || current.isRefreshing) return
         stopPollingOn403 = false
-        pollGeneration++
+        pollJob?.cancel()
+        pollJob = null
         syncPollingState()
         fetchDashboard(forceRefresh = true, showInitialLoading = false)
     }
@@ -886,6 +888,7 @@ class CompaniesDashboardViewModel(
             expectedMutationSeq != mutationSequence ||
             !isScreenVisible ||
             current.hasOpenDialog ||
+            loadJob?.isActive == true ||
             !current.canViewDashboard ||
             stopPollingOn403
         ) {

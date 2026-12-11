@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +38,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,12 +70,13 @@ import studio.acmenra.control.core.ui.generated.resources.companies_action_refre
 import studio.acmenra.control.core.ui.generated.resources.companies_action_retry
 import studio.acmenra.control.core.ui.generated.resources.companies_action_unfreeze
 import studio.acmenra.control.core.ui.generated.resources.companies_badge_frozen
-import studio.acmenra.control.core.ui.generated.resources.companies_cd_employees
+import studio.acmenra.control.core.ui.generated.resources.companies_billing_attention
 import studio.acmenra.control.core.ui.generated.resources.companies_cd_error_devices
 import studio.acmenra.control.core.ui.generated.resources.companies_cd_online_devices
 import studio.acmenra.control.core.ui.generated.resources.companies_cd_unknown_devices
 import studio.acmenra.control.core.ui.generated.resources.companies_cd_warning_devices
-import studio.acmenra.control.core.ui.generated.resources.companies_count_ratio
+import studio.acmenra.control.core.ui.generated.resources.companies_devices_total
+import studio.acmenra.control.core.ui.generated.resources.companies_employees_usage
 import studio.acmenra.control.core.ui.generated.resources.companies_empty_filtered
 import studio.acmenra.control.core.ui.generated.resources.companies_empty_subtitle
 import studio.acmenra.control.core.ui.generated.resources.companies_empty_title
@@ -94,13 +97,13 @@ import studio.acmenra.control.core.ui.generated.resources.ic_add
 import studio.acmenra.control.core.ui.generated.resources.ic_check
 import studio.acmenra.control.core.ui.generated.resources.ic_close
 import studio.acmenra.control.core.ui.generated.resources.ic_edit
-import studio.acmenra.control.core.ui.generated.resources.ic_event_person
 import studio.acmenra.control.core.ui.generated.resources.ic_question_mark
 import studio.acmenra.control.core.ui.generated.resources.ic_refresh
 import studio.acmenra.control.core.ui.generated.resources.ic_search
 import studio.acmenra.control.core.ui.generated.resources.ic_warning
 import studio.acmenra.control.core.ui.generated.resources.ic_wb_sunny
 import studio.acmenra.control.core.ui.generated.resources.nav_item_companies_dashboard
+import studio.acmenra.control.core.ui.generated.resources.users_filter_reset
 import studio.acmenra.control.core.ui.notice.ConsumeNotices
 import studio.acmenra.control.core.ui.theme.AmberBreakpoints
 import studio.acmenra.control.core.ui.theme.AmberCorners
@@ -314,12 +317,19 @@ internal fun CompaniesDashboardContent(
 
                     visibleCards.isEmpty() -> {
                         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = stringResource(Res.string.companies_empty_filtered),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                            )
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = stringResource(Res.string.companies_empty_filtered),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    textAlign = TextAlign.Center,
+                                )
+                                TextButton(onClick = {
+                                    onSearchQueryChanged("")
+                                    onStatusFilterSelected(CompanyDashboardStatusFilter.ALL)
+                                }) {
+                                    Text(stringResource(Res.string.users_filter_reset))
+                                }
+                            }
                         }
                     }
 
@@ -503,7 +513,7 @@ private fun CompanyDashboardCard(
                     text = item.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -562,77 +572,64 @@ private fun CompanyDashboardCard(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            val priorityLabel =
+                when (card.priority) {
+                    CompanyPriorityLevel.CRITICAL -> Res.string.companies_cd_error_devices
+                    CompanyPriorityLevel.WARNING -> Res.string.companies_cd_warning_devices
+                    CompanyPriorityLevel.UNKNOWN -> Res.string.companies_cd_unknown_devices
+                    CompanyPriorityLevel.EXPIRED -> Res.string.companies_billing_attention
+                    CompanyPriorityLevel.EXPIRING_SOON -> Res.string.companies_filter_expiring
+                    CompanyPriorityLevel.INACTIVE, CompanyPriorityLevel.NORMAL -> null
+                }
+            priorityLabel?.let { Text(stringResource(it), style = MaterialTheme.typography.labelLarge) }
+            Text(stringResource(Res.string.companies_devices_total, totalDevices))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(AmberDimens.GapMedium),
+                verticalArrangement = Arrangement.spacedBy(AmberDimens.GapSmall),
             ) {
                 DeviceMetricIndicator(
                     iconRes = Res.drawable.ic_close,
                     contentDescription = stringResource(Res.string.companies_cd_error_devices),
                     count = summary.errorCount,
-                    total = totalDevices,
-                    dimZero = true,
                 )
                 DeviceMetricIndicator(
                     iconRes = Res.drawable.ic_warning,
                     contentDescription = stringResource(Res.string.companies_cd_warning_devices),
                     count = summary.warningCount,
-                    total = totalDevices,
-                    dimZero = true,
                 )
-                DeviceMetricIndicator(
-                    iconRes = Res.drawable.ic_event_person,
-                    contentDescription = stringResource(Res.string.companies_cd_employees),
-                    count = item.activeEmployeesCount,
-                    total = item.maxEmployees,
-                    dimZero = false,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
                 DeviceMetricIndicator(
                     iconRes = Res.drawable.ic_question_mark,
                     contentDescription = stringResource(Res.string.companies_cd_unknown_devices),
                     count = summary.unknownCount,
-                    total = totalDevices,
-                    dimZero = true,
                 )
                 DeviceMetricIndicator(
                     iconRes = Res.drawable.ic_check,
                     contentDescription = stringResource(Res.string.companies_cd_online_devices),
                     count = summary.onlineOkCount,
-                    total = totalDevices,
-                    dimZero = true,
-                )
-                val expiryText =
-                    when {
-                        card.isDateExpired && item.expiresAt != null ->
-                            stringResource(
-                                Res.string.companies_term_expired,
-                                CalendarDateCodec.formatDisplay(item.expiresAt),
-                            )
-
-                        item.expiresAt != null ->
-                            stringResource(
-                                Res.string.companies_term_until,
-                                CalendarDateCodec.formatDisplay(item.expiresAt),
-                            )
-
-                        else -> stringResource(Res.string.companies_term_permanent)
-                    }
-                Text(
-                    text = expiryText,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = if (card.isDateExpired) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
+            Text(stringResource(Res.string.companies_employees_usage, item.activeEmployeesCount, item.maxEmployees))
+            val expiryText =
+                when {
+                    card.isDateExpired && item.expiresAt != null ->
+                        stringResource(
+                            Res.string.companies_term_expired,
+                            CalendarDateCodec.formatDisplay(item.expiresAt),
+                        )
+
+                    item.expiresAt != null ->
+                        stringResource(
+                            Res.string.companies_term_until,
+                            CalendarDateCodec.formatDisplay(item.expiresAt),
+                        )
+
+                    else -> stringResource(Res.string.companies_term_permanent)
+                }
+            Text(
+                text = expiryText,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = if (card.isDateExpired) FontWeight.Bold else FontWeight.Normal,
+            )
         }
     }
 }
@@ -642,11 +639,9 @@ private fun DeviceMetricIndicator(
     iconRes: DrawableResource,
     contentDescription: String,
     count: Int,
-    total: Int,
-    dimZero: Boolean,
 ) {
     val tint =
-        if (dimZero && count == 0) {
+        if (count == 0) {
             LocalContentColor.current.copy(alpha = AmberDimens.CompaniesZeroCountAlpha)
         } else {
             LocalContentColor.current
@@ -662,9 +657,9 @@ private fun DeviceMetricIndicator(
             modifier = Modifier.size(AmberDimens.EventsSmallIcon),
         )
         Text(
-            text = stringResource(Res.string.companies_count_ratio, count, total),
+            text = count.toString(),
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (!dimZero || count > 0) FontWeight.Medium else FontWeight.Normal,
+            fontWeight = if (count > 0) FontWeight.Medium else FontWeight.Normal,
             color = tint,
         )
     }

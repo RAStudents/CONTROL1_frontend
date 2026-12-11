@@ -29,7 +29,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,6 +75,7 @@ import studio.acmenra.control.core.ui.notice.ConsumeNotices
 import studio.acmenra.control.core.ui.theme.AmberBreakpoints
 import studio.acmenra.control.core.ui.theme.AmberCorners
 import studio.acmenra.control.core.ui.theme.AmberDimens
+import studio.acmenra.control.feature.devices.data.DeviceHistoryRepository
 import studio.acmenra.control.feature.devices.domain.model.DeviceItem
 import studio.acmenra.control.feature.devices.domain.model.DeviceLocation
 import studio.acmenra.control.feature.devices.domain.model.DeviceStatus
@@ -85,6 +90,7 @@ fun DevicesRouteContent(
             key = "devices_$companyId",
             parameters = { parametersOf(companyId) },
         ),
+    detailsRepository: DeviceHistoryRepository? = viewModel.detailsRepository,
 ) {
     val state by viewModel.uiState.collectAsState()
     val copyToClipboard = rememberClipboardCopier()
@@ -107,6 +113,32 @@ fun DevicesRouteContent(
         },
     )
 
+    val detailsSession = state.detailsSessionRevision
+    val openDetails: ((DeviceItem) -> Unit)? =
+        if (detailsRepository != null && detailsSession != null && state.companyId == companyId) {
+            key(companyId, detailsSession, detailsRepository) {
+                var selectedId by remember { mutableStateOf<String?>(null) }
+                val device = selectedId?.let { id -> state.overview?.devices?.find { it.id == id } }
+                if (device != null) {
+                    key(device.id) {
+                        DeviceHistoryDialog(companyId, device, detailsRepository, onDismiss = { selectedId = null })
+                    }
+                }
+                val select: (DeviceItem) -> Unit = { selectedId = it.id }
+                select
+            }
+        } else {
+            null
+        }
+
+    val copyDeviceId: (DeviceItem) -> Unit = { device ->
+        val compositeId = device.compositeId
+        scope.launch {
+            val success = copyToClipboard(compositeId)
+            viewModel.onDeviceCardCopied(compositeId, success)
+        }
+    }
+
     DevicesScreen(
         state = state,
         onSearchQueryChanged = viewModel::onSearchQueryChanged,
@@ -114,12 +146,7 @@ fun DevicesRouteContent(
         onAddDevice = viewModel::openAddDevice,
         onEditLocation = viewModel::openEditLocation,
         onEditDevice = viewModel::openEditDevice,
-        onCopyDeviceId = { compositeId ->
-            scope.launch {
-                val success = copyToClipboard(compositeId)
-                viewModel.onDeviceCardCopied(compositeId, success)
-            }
-        },
+        onDeviceClick = openDetails ?: copyDeviceId,
     )
 
     state.locationForm?.let { form ->
@@ -161,7 +188,7 @@ internal fun DevicesScreen(
     onAddDevice: (String) -> Unit,
     onEditLocation: (DeviceLocation) -> Unit,
     onEditDevice: (DeviceItem) -> Unit,
-    onCopyDeviceId: (String) -> Unit,
+    onDeviceClick: (DeviceItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -263,7 +290,7 @@ internal fun DevicesScreen(
                                 onAddDevice = { onAddDevice(item.location.id) },
                                 onEditLocation = { onEditLocation(item.location) },
                                 onEditDevice = onEditDevice,
-                                onCopyDeviceId = onCopyDeviceId,
+                                onDeviceClick = onDeviceClick,
                             )
                         }
                     }
@@ -282,7 +309,7 @@ private fun LocationCard(
     onAddDevice: () -> Unit,
     onEditLocation: () -> Unit,
     onEditDevice: (DeviceItem) -> Unit,
-    onCopyDeviceId: (String) -> Unit,
+    onDeviceClick: (DeviceItem) -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -343,7 +370,7 @@ private fun LocationCard(
                         devices = leftColumn,
                         canUpdate = canUpdate,
                         onEditDevice = onEditDevice,
-                        onCopyDeviceId = onCopyDeviceId,
+                        onDeviceClick = onDeviceClick,
                         modifier = Modifier.weight(1f),
                     )
                     if (rightColumn.isNotEmpty()) {
@@ -351,7 +378,7 @@ private fun LocationCard(
                             devices = rightColumn,
                             canUpdate = canUpdate,
                             onEditDevice = onEditDevice,
-                            onCopyDeviceId = onCopyDeviceId,
+                            onDeviceClick = onDeviceClick,
                             modifier = Modifier.weight(1f),
                         )
                     } else {
@@ -363,7 +390,7 @@ private fun LocationCard(
                     devices = item.devices,
                     canUpdate = canUpdate,
                     onEditDevice = onEditDevice,
-                    onCopyDeviceId = onCopyDeviceId,
+                    onDeviceClick = onDeviceClick,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -376,7 +403,7 @@ private fun DeviceColumn(
     devices: List<DeviceItem>,
     canUpdate: Boolean,
     onEditDevice: (DeviceItem) -> Unit,
-    onCopyDeviceId: (String) -> Unit,
+    onDeviceClick: (DeviceItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -389,7 +416,7 @@ private fun DeviceColumn(
                 device = device,
                 shape = shape,
                 canUpdate = canUpdate,
-                onClick = { onCopyDeviceId(device.compositeId) },
+                onClick = { onDeviceClick(device) },
                 onEditClick = { onEditDevice(device) },
             )
         }

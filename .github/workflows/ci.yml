@@ -14,6 +14,9 @@ concurrency:
 permissions:
     contents: read
 
+env:
+    BASE_URL: ${{ vars.BASE_URL }}
+
 jobs:
     android:
         name: Android (build + tests)
@@ -28,8 +31,11 @@ jobs:
 
             - uses: gradle/actions/setup-gradle@v4
 
-            - name: Host tests (shared)
-              run: ./gradlew :shared:testAndroidHostTest --stacktrace
+            - name: Android host tests
+              run: ./gradlew testAndroidHostTest --stacktrace
+
+            - name: Require API endpoint for artifacts
+              run: test -n "$BASE_URL"
 
             - name: Assemble debug + release
               run: ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease --stacktrace
@@ -72,8 +78,11 @@ jobs:
             - name: Locate Chrome
               run: echo "CHROME_BIN=$(which google-chrome)" >> "$GITHUB_ENV"
 
-            - name: Wasm tests (shared)
-              run: ./gradlew :shared:wasmJsBrowserTest --stacktrace
+            - name: Wasm browser tests
+              run: ./gradlew wasmJsBrowserTest --stacktrace
+
+            - name: Require API endpoint for artifacts
+              run: test -n "$BASE_URL"
 
             - name: Build web distribution
               run: ./gradlew :webApp:wasmJsBrowserDistribution --stacktrace
@@ -91,7 +100,7 @@ jobs:
               uses: actions/upload-artifact@v4
               with:
                   name: wasm-test-reports
-                  path: shared/build/reports/tests
+                  path: "**/build/reports/tests"
 
     ktlint:
         name: Kotlin style (ktlint)

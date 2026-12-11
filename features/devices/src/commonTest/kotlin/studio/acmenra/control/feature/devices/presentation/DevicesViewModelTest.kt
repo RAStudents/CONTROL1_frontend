@@ -27,6 +27,7 @@ import studio.acmenra.control.core.access.domain.model.TenantPermission
 import studio.acmenra.control.core.access.domain.usecase.ObserveTenantContextUseCase
 import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.devices_error_no_connection
+import studio.acmenra.control.core.ui.generated.resources.devices_error_not_found
 import studio.acmenra.control.feature.devices.di.devicesMockEnvironmentModule
 import studio.acmenra.control.feature.devices.domain.model.DeviceItem
 import studio.acmenra.control.feature.devices.domain.model.DeviceLocation
@@ -184,6 +185,36 @@ class DevicesViewModelTest {
     }
 
     @Test
+    fun `device history access requires device read and follows the active session`() =
+        runTest(testDispatcher) {
+            val tenantFlow = MutableStateFlow<TenantContextState>(authorizedState(permissions = emptySet()))
+            val store = ViewModelStore()
+            val vm = createViewModel(FakeDevicesRepository(), tenantFlow, store)
+            try {
+                runCurrent()
+                assertNull(vm.uiState.value.detailsSessionRevision)
+
+                tenantFlow.value = authorizedState(permissions = setOf(TenantPermission.DEVICES_READ))
+                runCurrent()
+                assertEquals(1L, vm.uiState.value.detailsSessionRevision)
+
+                tenantFlow.value = authorizedState(sessionRevision = 2L)
+                runCurrent()
+                assertEquals(2L, vm.uiState.value.detailsSessionRevision)
+
+                tenantFlow.value = authorizedState(permissions = setOf(TenantPermission.DEVICES_UPDATE))
+                runCurrent()
+                assertNull(vm.uiState.value.detailsSessionRevision)
+
+                tenantFlow.value = TenantContextState.NotSelected
+                runCurrent()
+                assertNull(vm.uiState.value.detailsSessionRevision)
+            } finally {
+                store.clear()
+            }
+        }
+
+    @Test
     fun `polling runs every 6s when active and pauses when inactive`() =
         runTest(testDispatcher) {
             val repo = FakeDevicesRepository()
@@ -338,7 +369,7 @@ class DevicesViewModelTest {
         }
 
     @Test
-    fun `network error or 404 during createLocation shows no connection message`() =
+    fun `network error and 404 during createLocation show distinct messages`() =
         runTest(testDispatcher) {
             val repo =
                 object : DevicesRepository by FakeDevicesRepository() {
@@ -390,7 +421,7 @@ class DevicesViewModelTest {
                 vm.submitLocationForm()
                 runCurrent()
                 assertEquals(
-                    Res.string.devices_error_no_connection,
+                    Res.string.devices_error_not_found,
                     vm.uiState.value.locationForm
                         ?.errorRes,
                 )

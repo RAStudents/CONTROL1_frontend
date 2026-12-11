@@ -35,37 +35,55 @@ import studio.acmenra.control.core.network.auth.AccessInvalidationDispatcher
 import studio.acmenra.control.core.network.model.NetworkResult
 import studio.acmenra.control.core.network.model.map
 
-fun createAccessDataModule(grantMockGlobalUsersManage: Boolean = false) =
-    module {
-        single { AccessMapper() }
-        single<AccessErrorParser> { JsonAccessErrorParser(mapper = get()) }
-        single<AccessLocalDataSource> { InMemoryAccessLocalDataSource() }
-        single<AccessRemoteDataSource> {
-            val remote = KtorAccessRemoteDataSource(httpClient = get(named("api")))
-            if (grantMockGlobalUsersManage) {
-                MockGlobalUsersManageAccessDecorator(delegate = remote)
-            } else {
-                remote
+fun createAccessDataModule(
+    grantMockGlobalUsersManage: Boolean = false,
+    grantMockCompaniesPermissions: Boolean = false,
+) = module {
+    single { AccessMapper() }
+    single<AccessErrorParser> { JsonAccessErrorParser(mapper = get()) }
+    single<AccessLocalDataSource> { InMemoryAccessLocalDataSource() }
+    single<AccessRemoteDataSource> {
+        val remote = KtorAccessRemoteDataSource(httpClient = get(named("api")))
+        val extraPermissions =
+            buildSet {
+                if (grantMockGlobalUsersManage) {
+                    add(GlobalPermission.GLOBAL_USERS_MANAGE)
+                }
+                if (grantMockCompaniesPermissions) {
+                    addAll(GlobalPermission.COMPANY_DASHBOARD_PERMISSIONS)
+                }
             }
-        }
-        single<AccessRepository> {
-            AccessRepositoryImpl(
-                remoteDataSource = get(),
-                localDataSource = get(),
-                mapper = get(),
+        if (extraPermissions.isNotEmpty()) {
+            MockGlobalPermissionsAccessDecorator(
+                delegate = remote,
+                extraPermissions = extraPermissions,
+                grantBrowseAllCompanies = grantMockCompaniesPermissions,
             )
+        } else {
+            remote
         }
     }
+    single<AccessRepository> {
+        AccessRepositoryImpl(
+            remoteDataSource = get(),
+            localDataSource = get(),
+            mapper = get(),
+        )
+    }
+}
 
 val accessDataModule = createAccessDataModule()
 
-private class MockGlobalUsersManageAccessDecorator(
+private class MockGlobalPermissionsAccessDecorator(
     private val delegate: AccessRemoteDataSource,
+    private val extraPermissions: Set<GlobalPermission>,
+    private val grantBrowseAllCompanies: Boolean,
 ) : AccessRemoteDataSource by delegate {
     override suspend fun getGlobalContext(): NetworkResult<GlobalContextResponseDto> =
         delegate.getGlobalContext().map { dto ->
             dto.copy(
-                globalPermissions = dto.globalPermissions + GlobalPermission.GLOBAL_USERS_MANAGE,
+                globalPermissions = dto.globalPermissions + extraPermissions,
+                canBrowseAllCompanies = dto.canBrowseAllCompanies || grantBrowseAllCompanies,
             )
         }
 }
@@ -135,12 +153,17 @@ val accessDomainModule =
         }
     }
 
-fun createAccessModule(grantMockGlobalUsersManage: Boolean = false) =
-    module {
-        includes(
-            createAccessDataModule(grantMockGlobalUsersManage = grantMockGlobalUsersManage),
-            accessDomainModule,
-        )
-    }
+fun createAccessModule(
+    grantMockGlobalUsersManage: Boolean = false,
+    grantMockCompaniesPermissions: Boolean = false,
+) = module {
+    includes(
+        createAccessDataModule(
+            grantMockGlobalUsersManage = grantMockGlobalUsersManage,
+            grantMockCompaniesPermissions = grantMockCompaniesPermissions,
+        ),
+        accessDomainModule,
+    )
+}
 
 val accessModule = createAccessModule()

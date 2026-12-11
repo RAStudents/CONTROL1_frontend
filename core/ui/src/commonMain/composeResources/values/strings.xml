@@ -301,6 +301,40 @@
 
     <!-- Devices -->
     <string name="nav_item_devices">Devices</string>
+    <string name="device_monitoring_warning">Warning</string>
+    <string name="device_monitoring_critical">Critical</string>
+    <string name="device_monitoring_limit">%1$s at %2$s</string>
+    <string name="device_history_health">Health</string>
+    <string name="device_history_events">Events</string>
+    <string name="device_history_samples">Readings</string>
+    <string name="device_history_close">Close</string>
+    <string name="device_history_latest">Latest reading</string>
+    <string name="device_history_no_samples">No telemetry received yet</string>
+    <string name="device_history_no_events">No events yet</string>
+    <string name="device_history_unknown">Unavailable</string>
+    <string name="device_history_failed">Could not load device history</string>
+    <string name="device_history_snapshot">Device snapshot</string>
+    <string name="device_history_no_snapshot">No snapshot</string>
+    <string name="device_history_disk">Disk used</string>
+    <string name="device_history_disk_reading">Disk · %1$s</string>
+    <string name="device_history_cpu">CPU usage</string>
+    <string name="device_history_gpu">GPU usage</string>
+    <string name="device_history_cpu_temp">CPU temperature</string>
+    <string name="device_history_gpu_temp">GPU temperature</string>
+    <string name="device_history_vram">GPU memory usage</string>
+    <string name="device_history_ram">RAM usage</string>
+    <string name="device_history_used_ram">Used RAM</string>
+    <string name="device_history_total_ram">Total RAM</string>
+    <string name="device_history_signal">Signal strength</string>
+    <string name="device_history_latency">Network latency</string>
+    <string name="device_history_performance">Video processing</string>
+    <string name="device_history_fps_input">Input FPS</string>
+    <string name="device_history_fps_output">Processed FPS</string>
+    <string name="device_history_inference">Inference</string>
+    <string name="device_history_capture">Capture</string>
+    <string name="device_history_preprocess">Preprocessing</string>
+    <string name="device_history_postprocess">Postprocessing</string>
+    <string name="device_history_total">Total latency</string>
     <string name="devices_title">Devices</string>
     <string name="devices_search_placeholder">Search</string>
     <string name="devices_search_clear">Clear search</string>
@@ -623,6 +657,9 @@
     <string name="companies_term_until">until: %1$s</string>
     <string name="companies_term_expired">Expired: %1$s</string>
     <string name="companies_term_permanent">Permanent</string>
+    <string name="companies_billing_attention">Check billing and expiry</string>
+    <string name="companies_devices_total">Devices · %1$d</string>
+    <string name="companies_employees_usage">Employees · %1$d of %2$d</string>
     <string name="companies_count_ratio">%1$d/%2$d</string>
 
     <string name="companies_cd_error_devices">Error devices</string>

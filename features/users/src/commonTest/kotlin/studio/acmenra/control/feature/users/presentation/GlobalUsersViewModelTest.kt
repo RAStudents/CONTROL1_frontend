@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
@@ -457,6 +458,31 @@ class GlobalUsersViewModelTest {
                 vm.state.value.items
                     .map { it.userId },
             )
+        }
+
+    @Test
+    fun failedSearchDropsOldRowsAndCursorDuringDebounce() =
+        runTest(testDispatcher) {
+            val harness = FakeHarness(readyState())
+            harness.pageHandler = { NetworkResult.Success(GlobalUsersPage(listOf(summary("old")), "old-page", true)) }
+            val vm = harness.createViewModel(debounceMs = 400L)
+            runCurrent()
+            assertTrue(vm.state.value.hasMore)
+            harness.pageHandler = { query ->
+                assertNull(query.cursor)
+                NetworkResult.Failure(NetworkError.Http(statusCode = 503))
+            }
+            vm.onSearchQueryChanged("new")
+            vm.onLoadNextPage()
+            assertTrue(
+                vm.state.value.items
+                    .isEmpty(),
+            )
+            assertNull(vm.state.value.nextCursor)
+            advanceTimeBy(401L)
+            runCurrent()
+            assertTrue(vm.state.value.initialLoadError)
+            assertFalse(vm.state.value.hasMore)
         }
 
     @Test

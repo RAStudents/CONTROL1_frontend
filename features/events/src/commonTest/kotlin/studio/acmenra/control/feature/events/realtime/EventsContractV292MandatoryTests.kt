@@ -3,6 +3,8 @@ package studio.acmenra.control.feature.events.realtime
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpSend
+import io.ktor.client.plugins.plugin
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
@@ -13,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -4521,20 +4524,14 @@ class EventsContractV292MandatoryTests {
         runTest(testDispatcher) {
             val scopeA = CoroutineScope(SupervisorJob() + testDispatcher)
             val scopeB = CoroutineScope(SupervisorJob() + testDispatcher)
+            val client =
+                HttpClient(MockEngine { error("Unexpected network request") }) {
+                    install(io.ktor.client.plugins.websocket.WebSockets)
+                }
+            // Keep the handshake pending while exercising the outgoing channel and stale disconnect.
+            client.plugin(HttpSend).intercept { awaitCancellation() }
             try {
-                val wsDataSource =
-                    KtorEventsWebSocketDataSource(
-                        realtimeClient =
-                            HttpClient(
-                                MockEngine {
-                                    respond("OK")
-                                },
-                            ) {
-                                install(io.ktor.client.plugins.websocket.WebSockets)
-                            },
-                        wsEndpointBase = "ws://localhost:8080",
-                    )
-
+                val wsDataSource = KtorEventsWebSocketDataSource(client, wsEndpointBase = "ws://localhost:8080")
                 var disconnectedReasonA: WsCloseReason? = null
                 var disconnectedReasonB: WsCloseReason? = null
 
@@ -4567,6 +4564,8 @@ class EventsContractV292MandatoryTests {
                 testDispatcher.scheduler.runCurrent()
                 advanceUntilIdle()
 
+                wsDataSource.disconnect(idA)
+                assertEquals(idB, wsDataSource.getActiveConnectionIdForTest())
                 assertNull(disconnectedReasonB)
 
                 // B's outgoing channel is open and responsive
@@ -4574,6 +4573,7 @@ class EventsContractV292MandatoryTests {
             } finally {
                 scopeA.cancel()
                 scopeB.cancel()
+                client.close()
             }
         }
 

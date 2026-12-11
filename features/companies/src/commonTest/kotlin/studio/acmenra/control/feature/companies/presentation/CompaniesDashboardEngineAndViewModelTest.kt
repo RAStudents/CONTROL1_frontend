@@ -267,6 +267,28 @@ class CompaniesDashboardEngineAndViewModelTest {
     }
 
     @Test
+    fun manualRefreshAndRetryKeepOnePollingLoop() =
+        runTest(testDispatcher) {
+            val harness = FakeHarness(readyState())
+            val store = ViewModelStore()
+            val vm = harness.createViewModel(store)
+            try {
+                runCurrent()
+                vm.onManualRefresh()
+                runCurrent()
+                vm.onRetryLoad()
+                runCurrent()
+                assertEquals(3, harness.dashboardCalls)
+                advanceTimeBy(20_001L)
+                runCurrent()
+                assertEquals(5, harness.dashboardCalls)
+            } finally {
+                vm.onScreenVisibilityChanged(false)
+                store.clear()
+            }
+        }
+
+    @Test
     fun dashboardEngineEnforcesPriorityLadderTimezoneExpiryAndPresenceFilters() {
         // 22:30 UTC Dec 8 is already Dec 9 in Europe/Moscow (+03), still Dec 8 in UTC
         val boundaryTime = Instant.parse("2026-12-08T22:30:00Z")

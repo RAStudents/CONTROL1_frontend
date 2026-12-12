@@ -9,15 +9,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -26,23 +21,20 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import studio.acmenra.control.core.ui.components.AmberEventRow
 import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.events_action_acknowledge
 import studio.acmenra.control.core.ui.generated.resources.ic_check_circle
@@ -257,56 +249,15 @@ fun EventCard(
                     .fillMaxWidth()
                     .background(hoverOverlayColor),
         ) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = AmberDimens.ListItemHeight)
-                        .padding(horizontal = AmberDimens.GapMedium, vertical = AmberDimens.GapSmall),
-                verticalAlignment = Alignment.CenterVertically,
+            AmberEventRow(
+                title = event.eventTypeName,
+                supportingText = supportingText,
+                icon = painterResource(iconRes),
+                circleColor = animatedCircleColor,
+                iconTint = animatedIconTint,
+                titleColor = animatedContentColor,
+                supportingColor = animatedSupportingColor,
             ) {
-                // Left: Icon Circle
-                Box(
-                    modifier =
-                        Modifier
-                            .size(AmberDimens.ListIconCircle)
-                            .clip(CircleShape)
-                            .background(animatedCircleColor),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = null,
-                        modifier = Modifier.size(AmberDimens.ListIcon),
-                        tint = animatedIconTint,
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(AmberDimens.GapMedium))
-
-                // Middle: Two text lines (§1.2: both maxLines = 1, Ellipsis)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = event.eventTypeName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = animatedContentColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-
-                    if (supportingText.isNotEmpty()) {
-                        Text(
-                            text = supportingText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = animatedSupportingColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(AmberDimens.GapSmall))
-
                 // Acknowledge Action Button
                 val canAckThisEvent =
                     canAcknowledge &&

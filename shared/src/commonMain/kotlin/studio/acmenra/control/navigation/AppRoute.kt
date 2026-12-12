@@ -21,6 +21,7 @@ sealed interface TenantRoute : AppRoute {
 @SerialName("company_entry")
 data class CompanyEntryRoute(
     override val companyId: String? = null,
+    val preferAudit: Boolean = false,
 ) : TenantRoute {
     val cleanCompanyId: String?
         get() = companyId?.takeUnless { it.isBlank() || it == "null" }
@@ -31,6 +32,7 @@ data class CompanyEntryRoute(
 data class EventsRoute(
     override val companyId: String? = null,
     val queryHash: String? = null,
+    val initialEventId: String? = null,
 ) : TenantRoute {
     val cleanCompanyId: String?
         get() = companyId?.takeUnless { it.isBlank() || it == "null" }
@@ -58,6 +60,18 @@ data class CompanyUsersRoute(
     val cleanUserId: String?
         get() = userId?.takeUnless { it.isBlank() || it == "null" }
 }
+
+@Serializable
+@SerialName("statistics")
+data class StatisticsRoute(
+    val initialCompany: String? = null,
+) : AppRoute
+
+@Serializable
+@SerialName("audit")
+data class AuditRoute(
+    override val companyId: String? = null,
+) : TenantRoute
 
 @Serializable
 @SerialName("global_users")

@@ -721,4 +721,6 @@
     <string name="companies_notice_updated">Компания обновлена</string>
     <string name="companies_notice_frozen">Компания заморожена</string>
     <string name="companies_notice_unfrozen">Компания разморожена</string>
+    <string name="nav_item_audit">Аудит</string>
+    <string name="nav_item_statistics">Статистика</string>
 </resources>

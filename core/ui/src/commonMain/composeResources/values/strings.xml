@@ -721,4 +721,6 @@
     <string name="companies_notice_updated">Company updated</string>
     <string name="companies_notice_frozen">Company frozen</string>
     <string name="companies_notice_unfrozen">Company unfrozen</string>
+    <string name="nav_item_audit">Audit</string>
+    <string name="nav_item_statistics">Statistics</string>
 </resources>

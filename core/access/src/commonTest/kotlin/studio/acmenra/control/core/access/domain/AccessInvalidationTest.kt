@@ -37,6 +37,7 @@ import studio.acmenra.control.core.network.model.TokenPair
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -63,6 +64,8 @@ class AccessInvalidationTest {
         var companyRefreshCount = 0
         var lastRequestedCompanyId: String? = null
         var lastForceRefresh: Boolean = false
+        var companyResult: NetworkResult<CompanyAccessDomain>? = null
+        var companyResponseGate: CompletableDeferred<Unit>? = null
         var globalResult: NetworkResult<GlobalUserContext> =
             NetworkResult.Success(
                 GlobalUserContext(
@@ -93,6 +96,8 @@ class AccessInvalidationTest {
             companyRefreshCount++
             lastRequestedCompanyId = companyId
             lastForceRefresh = forceRefresh
+            companyResponseGate?.await()
+            companyResult?.let { return it }
             return NetworkResult.Failure(
                 NetworkError.Http(
                     statusCode = 403,
@@ -136,6 +141,44 @@ class AccessInvalidationTest {
             scope = testScope,
         )
     private val dispatcher = AccessInvalidationDispatcher().apply { addListener(coordinator) }
+
+    @Test
+    fun auditDenialSharesRefreshAndReturnsUnchangedPermissionsAfterCompletion() =
+        runTest {
+            val permissions = setOf(TenantPermission.AUDIT_READ, TenantPermission.EVENTS_READ)
+            repository.companyResult =
+                NetworkResult.Success(
+                    CompanyAccessDomain(
+                        companyId = "c1",
+                        companyName = "Company 1",
+                        serverTime = Instant.fromEpochMilliseconds(0),
+                        revision = "same-access-revision",
+                        companyStatus = CompanyStatus.ACTIVE,
+                        accessStatus = AccessStatus.ACTIVE,
+                        activeOrigins = setOf(AccessOrigin.DIRECT_MEMBERSHIP),
+                        restriction = null,
+                        tenantPermissions = permissions,
+                        supportPermissions = emptySet(),
+                        permissionSources = emptyMap(),
+                        supportGrant = null,
+                    ),
+                )
+            tenantCoordinator.selectTenant("c1")
+            val initial = tenantCoordinator.tenantState.value as TenantContextState.Authorized
+            val companyCount = repository.companyRefreshCount
+            val gate = CompletableDeferred<Unit>()
+            repository.companyResponseGate = gate
+
+            val result = coordinator.beginAuditRevalidation("c1", "PERMISSION_DENIED")
+            val repeated = coordinator.beginAuditRevalidation("c1", "PERMISSION_DENIED")
+            assertSame(result, repeated)
+            gate.complete(Unit)
+            result.join()
+            val fresh = result.await() as TenantContextState.Authorized
+            assertEquals(initial.context.effectiveTenantPermissions, fresh.context.effectiveTenantPermissions)
+            assertEquals(companyCount + 1, repository.companyRefreshCount)
+            assertTrue(fresh.context.tenantRevision > initial.context.tenantRevision)
+        }
 
     @Test
     fun accountFrozenErrorCodeTriggersGlobalContextRefresh() =

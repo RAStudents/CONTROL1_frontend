@@ -6,8 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -50,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -62,11 +58,11 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import studio.acmenra.control.core.ui.components.CompactFilterBar
 import studio.acmenra.control.core.ui.components.ProvideTopBar
 import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.events_export_csv
 import studio.acmenra.control.core.ui.generated.resources.events_filter_tune
-import studio.acmenra.control.core.ui.generated.resources.events_filters_title
 import studio.acmenra.control.core.ui.generated.resources.events_show_statistics
 import studio.acmenra.control.core.ui.generated.resources.events_validity_all
 import studio.acmenra.control.core.ui.generated.resources.events_validity_erroneous_only
@@ -74,13 +70,10 @@ import studio.acmenra.control.core.ui.generated.resources.events_validity_valid_
 import studio.acmenra.control.core.ui.generated.resources.events_viewer_id_copied
 import studio.acmenra.control.core.ui.generated.resources.ic_bar_chart
 import studio.acmenra.control.core.ui.generated.resources.ic_download
-import studio.acmenra.control.core.ui.generated.resources.ic_expand_less
-import studio.acmenra.control.core.ui.generated.resources.ic_expand_more
 import studio.acmenra.control.core.ui.generated.resources.ic_tune
 import studio.acmenra.control.core.ui.generated.resources.nav_item_events
 import studio.acmenra.control.core.ui.notice.Notice
 import studio.acmenra.control.core.ui.notice.NoticeController
-import studio.acmenra.control.core.ui.theme.AmberCorners
 import studio.acmenra.control.core.ui.theme.AmberDimens
 import studio.acmenra.control.feature.events.domain.model.DateFilterUtils
 import studio.acmenra.control.feature.events.domain.model.DateSelection
@@ -109,6 +102,7 @@ fun EventsRouteContent(
     queryHash: String? = null,
     onQueryHashChanged: ((String?) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    initialEventId: String? = null,
     viewModel: EventsViewModel = koinViewModel(key = companyId),
 ) {
     LaunchedEffect(onQueryHashChanged) {
@@ -120,6 +114,22 @@ fun EventsRouteContent(
     }
 
     val state by viewModel.state.collectAsState()
+    var openedInitialEvent by remember(companyId, initialEventId) { mutableStateOf(false) }
+    LaunchedEffect(companyId, initialEventId, state) {
+        if (initialEventId != null &&
+            !openedInitialEvent &&
+            state.companyId == companyId &&
+            state.filter.searchId == initialEventId &&
+            !state.isInitialLoading
+        ) {
+            if (state.visibleEvents.any { it.id == initialEventId }) {
+                openedInitialEvent = true
+                viewModel.selectEvent(initialEventId)
+            } else if (state.hasMore && !state.isLoadingNextPage && state.paginationError == null) {
+                viewModel.loadNextPage()
+            }
+        }
+    }
     val noticeController = koinInject<NoticeController>()
     val mediaOpener = koinInject<ExternalMediaOpener>()
 
@@ -935,73 +945,6 @@ internal fun EventsListPane(
                     onRetry = onRefresh,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun CompactFilterBar(
-    isExpanded: Boolean,
-    activeFiltersCount: Int,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier =
-            modifier
-                .height(AmberDimens.EventsCompactFilterBarHeight)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onToggle,
-                ),
-        shape = RoundedCornerShape(AmberCorners.Medium),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = AmberDimens.ScreenMargin),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(Res.string.events_filters_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-
-            if (activeFiltersCount > 0) {
-                Spacer(modifier = Modifier.width(AmberDimens.GapSmall))
-                Surface(
-                    shape = RoundedCornerShape(AmberCorners.Small),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                ) {
-                    Text(
-                        text = "$activeFiltersCount",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier =
-                            Modifier.padding(
-                                horizontal = AmberDimens.StatusBadgePaddingHorizontal,
-                                vertical = AmberDimens.StatusBadgePaddingVertical,
-                            ),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Icon(
-                painter =
-                    painterResource(
-                        if (isExpanded) Res.drawable.ic_expand_less else Res.drawable.ic_expand_more,
-                    ),
-                contentDescription = null,
-                modifier = Modifier.size(AmberDimens.ListIcon),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

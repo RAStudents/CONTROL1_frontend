@@ -16,6 +16,8 @@ import kotlinx.browser.window
 import org.w3c.dom.events.Event
 import studio.acmenra.control.di.initKoin
 import studio.acmenra.control.feature.events.domain.model.EventsQueryRouteCodec
+import studio.acmenra.control.navigation.AuditQueryRouteCodec
+import studio.acmenra.control.navigation.AuditRoute
 import studio.acmenra.control.navigation.CompaniesDashboardRoute
 import studio.acmenra.control.navigation.CompanyEntryRoute
 import studio.acmenra.control.navigation.CompanyUsersRoute
@@ -24,6 +26,8 @@ import studio.acmenra.control.navigation.DevicesRoute
 import studio.acmenra.control.navigation.EventsRoute
 import studio.acmenra.control.navigation.GlobalUsersRoute
 import studio.acmenra.control.navigation.LoginRoute
+import studio.acmenra.control.navigation.StatisticsRoute
+import studio.acmenra.control.navigation.StatisticsRouteCodec
 import studio.acmenra.control.navigation.UsersQueryRouteCodec
 
 @OptIn(
@@ -91,6 +95,10 @@ fun main() {
                                     "#events?companyId=${cleanCompany ?: "null"}"
                                 }
                             }
+                        } else if (entry.destination.hasRoute<StatisticsRoute>()) {
+                            StatisticsRouteCodec.encode(entry.toRoute<StatisticsRoute>().initialCompany)
+                        } else if (entry.destination.hasRoute<AuditRoute>()) {
+                            AuditQueryRouteCodec.encodeHash(entry.toRoute<AuditRoute>().companyId)
                         } else if (entry.destination.hasRoute<CompanyUsersRoute>()) {
                             val route = entry.toRoute<CompanyUsersRoute>()
                             UsersQueryRouteCodec.encodeCompanyUsersHash(

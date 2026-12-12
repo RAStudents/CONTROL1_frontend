@@ -43,6 +43,7 @@ import studio.acmenra.control.core.ui.generated.resources.company_switcher_selec
 import studio.acmenra.control.core.ui.generated.resources.ic_arrow_drop_down
 import studio.acmenra.control.core.ui.generated.resources.ic_check_circle
 import studio.acmenra.control.core.ui.generated.resources.ic_company
+import studio.acmenra.control.core.ui.generated.resources.nav_item_statistics
 import studio.acmenra.control.core.ui.theme.AmberCorners
 import studio.acmenra.control.core.ui.theme.AmberDimens
 
@@ -64,6 +65,7 @@ fun DesktopCompanySelector(
     canManageGlobalUsers: Boolean = false,
     isGlobalUsersSelected: Boolean = false,
     onSelectGlobalUsers: (() -> Unit)? = null,
+    onOpenStatistics: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val borderColor =
@@ -76,11 +78,11 @@ fun DesktopCompanySelector(
     Box(modifier = modifier) {
         Surface(
             onClick = {
-                if (canSwitch) {
+                if (canSwitch || onOpenStatistics != null) {
                     expanded = true
                 }
             },
-            enabled = canSwitch,
+            enabled = canSwitch || onOpenStatistics != null,
             modifier =
                 Modifier
                     .width(AmberDimens.CompanySwitcherWidth)
@@ -113,7 +115,7 @@ fun DesktopCompanySelector(
                 if (isRestricted) {
                     CompanyStatusBadge(status = CompanyStatus.RESTRICTED)
                 }
-                if (canSwitch) {
+                if (canSwitch || onOpenStatistics != null) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_arrow_drop_down),
                         contentDescription = stringResource(Res.string.company_switcher_open),
@@ -130,6 +132,15 @@ fun DesktopCompanySelector(
             shape = RoundedCornerShape(AmberCorners.ExtraSmall),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
+            if (onOpenStatistics != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.nav_item_statistics)) },
+                    onClick = {
+                        expanded = false
+                        onOpenStatistics()
+                    },
+                )
+            }
             if (canOpenCompaniesDashboard && onSelectAllCompanies != null) {
                 val isAllSelected = selectedCompanyId == null && !isGlobalUsersSelected
                 DropdownMenuItem(

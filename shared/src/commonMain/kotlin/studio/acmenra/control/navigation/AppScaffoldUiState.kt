@@ -67,7 +67,7 @@ fun calculateAppScaffoldUiState(
                 effectiveCompanyId = effectiveCompanyId,
             )
         } else if (tenantState is TenantContextState.Loading && globalContext != null) {
-            items
+            items.filterNot { it == AppNavigationItem.Audit }
         } else {
             AppNavigationItem.filterVisibleNavigationItems(
                 items = items,

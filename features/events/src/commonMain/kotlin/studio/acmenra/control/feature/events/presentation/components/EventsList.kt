@@ -78,7 +78,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -92,6 +91,7 @@ import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import studio.acmenra.control.core.ui.components.AmberEventDayHeader
 import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.events_date_header_current_year
 import studio.acmenra.control.core.ui.generated.resources.events_date_header_other_year
@@ -1416,31 +1416,9 @@ private fun DateGroupHeader(
             "$d.$m.${date.year}"
         }
 
-    Surface(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(AmberDimens.EventsStickyDateHeight),
-        color = MaterialTheme.colorScheme.surface,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = AmberDimens.ScreenMargin),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Text(
-                text = dateText,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(end = AmberDimens.EventsStickyDatePillReservedWidth),
-            )
-        }
-    }
+    AmberEventDayHeader(
+        text = dateText,
+        modifier = modifier,
+        trailingSpace = AmberDimens.EventsStickyDatePillReservedWidth,
+    )
 }

@@ -21,6 +21,8 @@ kotlin {
             api(project(":core:access"))
             api(project(":core:ui"))
             implementation(project(":features:auth"))
+            implementation(project(":features:audit"))
+            implementation(project(":features:statistics"))
             implementation(project(":features:companies"))
             implementation(project(":features:events"))
             implementation(project(":features:devices"))

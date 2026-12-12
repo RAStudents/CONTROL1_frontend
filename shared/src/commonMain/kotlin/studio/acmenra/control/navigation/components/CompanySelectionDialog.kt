@@ -40,6 +40,7 @@ import studio.acmenra.control.core.ui.generated.resources.company_switcher_globa
 import studio.acmenra.control.core.ui.generated.resources.company_switcher_search_placeholder
 import studio.acmenra.control.core.ui.generated.resources.dialog_close
 import studio.acmenra.control.core.ui.generated.resources.ic_check_circle
+import studio.acmenra.control.core.ui.generated.resources.nav_item_statistics
 import studio.acmenra.control.core.ui.theme.AmberCorners
 import studio.acmenra.control.core.ui.theme.AmberDimens
 
@@ -56,6 +57,7 @@ fun CompanySelectionDialog(
     canManageGlobalUsers: Boolean = false,
     isGlobalUsersSelected: Boolean = false,
     onSelectGlobalUsers: (() -> Unit)? = null,
+    onOpenStatistics: (() -> Unit)? = null,
 ) {
     var searchQuery by remember { mutableStateOf("") }
     val filteredCompanies =
@@ -88,6 +90,10 @@ fun CompanySelectionDialog(
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+
+                if (onOpenStatistics != null) {
+                    TextButton(onClick = onOpenStatistics) { Text(stringResource(Res.string.nav_item_statistics)) }
+                }
 
                 if (companies.size > COMPANY_SEARCH_THRESHOLD) {
                     OutlinedTextField(

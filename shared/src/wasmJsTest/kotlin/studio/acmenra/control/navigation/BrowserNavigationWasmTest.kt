@@ -9,10 +9,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import kotlinx.browser.window
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalBrowserHistoryApi::class)
 class BrowserNavigationWasmTest {
@@ -27,6 +29,7 @@ class BrowserNavigationWasmTest {
                 composable<CompanyEntryRoute> {}
                 composable<CompaniesDashboardRoute> {}
                 composable<EventsRoute> {}
+                composable<AuditRoute> {}
                 composable<CompanyUsersRoute> {}
                 composable<GlobalUsersRoute> {}
             }
@@ -66,21 +69,21 @@ class BrowserNavigationWasmTest {
             // 1. Navigate to Events with default null companyId
             navController.navigateToEvents()
             waitUntil(message = "Navigate to events with null companyId") {
-                window.location.hash == "#events?companyId=null&queryHash=null" &&
+                window.location.hash == "#events?companyId=null&queryHash=null&initialEventId=null" &&
                     navController.currentDestination?.hasRoute<EventsRoute>() == true
             }
 
             // 2. Navigate to Events with specific companyId
             navController.navigateToEvents(companyId = "company-123")
             waitUntil(message = "Navigate to events with companyId") {
-                window.location.hash == "#events?companyId=company-123&queryHash=null" &&
+                window.location.hash == "#events?companyId=company-123&queryHash=null&initialEventId=null" &&
                     navController.currentDestination?.hasRoute<EventsRoute>() == true
             }
 
             // 3. Browser Back
             window.history.back()
             waitUntil(message = "Browser back to events null companyId") {
-                window.location.hash == "#events?companyId=null&queryHash=null" &&
+                window.location.hash == "#events?companyId=null&queryHash=null&initialEventId=null" &&
                     navController.currentDestination?.hasRoute<EventsRoute>() == true
             }
 
@@ -94,7 +97,7 @@ class BrowserNavigationWasmTest {
             // 5. Browser Forward
             window.history.forward()
             waitUntil(message = "Browser forward to events") {
-                window.location.hash == "#events?companyId=null&queryHash=null" &&
+                window.location.hash == "#events?companyId=null&queryHash=null&initialEventId=null" &&
                     navController.currentDestination?.hasRoute<EventsRoute>() == true
             }
 
@@ -122,7 +125,7 @@ class BrowserNavigationWasmTest {
                 }
 
             waitUntil(message = "Direct URL navigation to #events") {
-                window.location.hash == "#events?companyId=null&queryHash=null" &&
+                window.location.hash == "#events?companyId=null&queryHash=null&initialEventId=null" &&
                     navController.currentDestination?.hasRoute<EventsRoute>() == true
             }
 
@@ -189,5 +192,21 @@ class BrowserNavigationWasmTest {
             }
 
             bindJob.cancel()
+        }
+
+    @Test
+    fun auditHashRestoresTheCompanyInBrowserNavigation() =
+        runTest {
+            val hash = AuditQueryRouteCodec.encodeHash("audit-company")
+            window.location.hash = hash
+            val controller = createTestNavController()
+            val job = launch { controller.bindToBrowserNavigation() }
+            waitUntil(message = "Restore audit company from hash") {
+                controller.currentDestination?.hasRoute<AuditRoute>() == true
+            }
+            assertEquals(AuditRoute("audit-company"), controller.currentBackStackEntry?.toRoute<AuditRoute>())
+            assertEquals(hash, window.location.hash)
+            job.cancelAndJoin()
+            window.history.replaceState(null, "", "#login")
         }
 }

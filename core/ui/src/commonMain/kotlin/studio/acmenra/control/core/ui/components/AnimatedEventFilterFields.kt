@@ -1,4 +1,4 @@
-package studio.acmenra.control.feature.events.presentation.components
+package studio.acmenra.control.core.ui.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -46,7 +46,6 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,7 +62,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
@@ -73,123 +71,8 @@ import studio.acmenra.control.core.ui.generated.resources.ic_calendar
 import studio.acmenra.control.core.ui.generated.resources.ic_close
 import studio.acmenra.control.core.ui.generated.resources.ic_expand_more
 import studio.acmenra.control.core.ui.generated.resources.ic_refresh
-import studio.acmenra.control.core.ui.generated.resources.ic_search
 import studio.acmenra.control.core.ui.theme.AmberCorners
 import studio.acmenra.control.core.ui.theme.AmberDimens
-
-/**
- * Controlled Material 3 ID field.
- *
- * Keep debounce outside this composable (normally in the ViewModel). The field only emits raw
- * edits and explicit commits. `onClear` must synchronously cancel/flush any pending debounce and
- * commit an empty query, so an older delayed value cannot re-apply after clearing.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun EventIdOutlinedField(
-    value: String,
-    label: String,
-    placeholder: String,
-    clearTooltip: String,
-    onValueChange: (String) -> Unit,
-    onCommit: (String) -> Unit,
-    onClear: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shortcutHolder = LocalShortcutBridgeHolder.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    LaunchedEffect(isFocused, shortcutHolder) {
-        shortcutHolder?.isTextInputFocused = isFocused
-    }
-    DisposableEffect(shortcutHolder) {
-        onDispose {
-            shortcutHolder?.isTextInputFocused = false
-        }
-    }
-    val focusManager = LocalFocusManager.current
-    val leadingTint by animateColorAsState(
-        targetValue = if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(durationMillis = 180),
-        label = "events-id-leading-icon-tint",
-    )
-
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().height(AmberDimens.EventsFilterFieldHeight),
-        interactionSource = interactionSource,
-        textStyle = MaterialTheme.typography.bodyMedium,
-        label = { Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        placeholder = { Text(text = placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = {
-            Icon(
-                painter = painterResource(Res.drawable.ic_search),
-                contentDescription = null,
-                tint = leadingTint,
-            )
-        },
-        trailingIcon = {
-            // Keep a constant 48dp action slot. AnimatedContent changes only its contents, not
-            // the field's measure result, so the text/cursor and neighbouring fields do not jump.
-            Box(
-                modifier = Modifier.size(AmberDimens.EventsFieldActionSlot),
-                contentAlignment = Alignment.Center,
-            ) {
-                AnimatedContent(
-                    targetState = value.isNotEmpty(),
-                    transitionSpec = {
-                        (fadeIn(tween(140)) + scaleIn(initialScale = 0.92f, animationSpec = tween(140))) togetherWith
-                            (fadeOut(tween(100)) + scaleOut(targetScale = 0.92f, animationSpec = tween(100)))
-                    },
-                    label = "events-id-clear-action",
-                ) { visible ->
-                    if (visible) {
-                        TooltipBox(
-                            positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-                            tooltip = { PlainTooltip { Text(clearTooltip) } },
-                            state = rememberTooltipState(),
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    onValueChange("")
-                                    onClear()
-                                    focusManager.clearFocus(force = true)
-                                },
-                                modifier = Modifier.size(AmberDimens.EventsFieldActionSlot),
-                            ) {
-                                Icon(
-                                    painter = painterResource(Res.drawable.ic_close),
-                                    contentDescription = clearTooltip,
-                                )
-                            }
-                        }
-                    } else {
-                        Spacer(Modifier.fillMaxSize())
-                    }
-                }
-            }
-        },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-        keyboardActions =
-            KeyboardActions(
-                onDone = {
-                    onCommit(value.trim())
-                    focusManager.clearFocus()
-                },
-            ),
-        shape = RoundedCornerShape(AmberCorners.Medium),
-        colors =
-            OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                focusedLabelColor = MaterialTheme.colorScheme.primary,
-                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                cursorColor = MaterialTheme.colorScheme.primary,
-            ),
-    )
-}
 
 /**
  * Read-only date trigger using the actual M3 text-field decoration. The floating label, border
@@ -197,7 +80,7 @@ internal fun EventIdOutlinedField(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun EventDateOutlinedField(
+fun EventDateOutlinedField(
     value: String?,
     label: String,
     allDatesPlaceholder: String,
@@ -329,7 +212,7 @@ internal fun EventDateOutlinedField(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AnimatedExposedFilterField(
+fun AnimatedExposedFilterField(
     label: String,
     /** Empty when no IDs are selected; otherwise the compact selected-items summary. */
     summaryText: String,
@@ -346,6 +229,7 @@ internal fun AnimatedExposedFilterField(
     onResetApplied: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: (@Composable (Color) -> Unit)? = null,
+    onSearch: (String) -> Unit = {},
     dropdownContent: @Composable (
         searchQuery: String,
         draftIds: Set<String>,
@@ -355,6 +239,10 @@ internal fun AnimatedExposedFilterField(
     var expanded by remember { mutableStateOf(false) }
     var draftIds by remember(appliedIds) { mutableStateOf(appliedIds.toSet()) }
     var searchQuery by remember { mutableStateOf("") }
+
+    LaunchedEffect(expanded, searchQuery) {
+        if (expanded) onSearch(searchQuery)
+    }
 
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current

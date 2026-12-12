@@ -55,7 +55,7 @@ class TenantContextCoordinator(
 
     private data class ActiveRefresh(
         val force: Boolean,
-        val job: Deferred<Unit>,
+        val job: Deferred<TenantContextState?>,
     )
 
     private val activeRefreshJobs = mutableMapOf<String, ActiveRefresh>()
@@ -327,7 +327,7 @@ class TenantContextCoordinator(
     suspend fun refreshTenant(
         targetCompanyId: String? = null,
         force: Boolean = true,
-    ) {
+    ): TenantContextState? {
         val current = _tenantState.value
         val currentCompanyId =
             when (current) {
@@ -338,7 +338,7 @@ class TenantContextCoordinator(
                 is TenantContextState.NotSelected -> null
             }
 
-        val companyId = targetCompanyId ?: currentCompanyId ?: return
+        val companyId = targetCompanyId ?: currentCompanyId ?: return null
         val isTargetActiveTenant = currentCompanyId == companyId
 
         val deferred =
@@ -395,10 +395,11 @@ class TenantContextCoordinator(
                 }
             }
 
-        try {
+        return try {
             deferred.await()
         } catch (e: CancellationException) {
             currentCoroutineContext().ensureActive()
+            null
         }
     }
 
@@ -408,7 +409,7 @@ class TenantContextCoordinator(
         requestEpoch: Long,
         sessionRevision: Long,
         force: Boolean,
-    ) {
+    ): TenantContextState? {
         val current = _tenantState.value
         val currentUserId =
             when (current) {
@@ -439,7 +440,7 @@ class TenantContextCoordinator(
         val userId = currentUserId ?: userContext?.userId
 
         if (userId == null) {
-            mutex.withLock {
+            return mutex.withLock {
                 val latest = _tenantState.value
                 val latestRevision = sessionManager.currentRevision()
                 val currentGen = companyGenerations[companyId] ?: 0L
@@ -486,9 +487,11 @@ class TenantContextCoordinator(
                                 )
                             }
                         }
+                    _tenantState.value
+                } else {
+                    null
                 }
             }
-            return
         }
 
         val key =
@@ -511,7 +514,7 @@ class TenantContextCoordinator(
                 OriginVerdict.VALID to null
             }
 
-        mutex.withLock {
+        return mutex.withLock {
             val latest = _tenantState.value
             val latestRevision = sessionManager.currentRevision()
             val isAuthenticated = sessionManager.sessionState.value is SessionState.Authenticated
@@ -523,7 +526,7 @@ class TenantContextCoordinator(
                 !isAuthenticated ||
                 !isSameCompanyAsLatest(latest, companyId)
             ) {
-                return@withLock
+                return@withLock null
             }
 
             val validUserContext = accessManager.currentUserContext() ?: userContext
@@ -558,8 +561,12 @@ class TenantContextCoordinator(
                         sessionRevision = latestRevision,
                         isRefreshOnAuthorized = latest is TenantContextState.Authorized,
                     )
+                    if (_tenantState.value is TenantContextState.Authorized) {
+                        return@withLock TenantContextState.Error(companyId, result.error, canSwitch)
+                    }
                 }
             }
+            _tenantState.value
         }
     }
 

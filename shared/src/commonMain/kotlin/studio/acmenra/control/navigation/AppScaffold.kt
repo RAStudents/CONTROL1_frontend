@@ -15,6 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
@@ -28,6 +29,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.toRoute
+import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -46,6 +48,7 @@ import studio.acmenra.control.core.ui.generated.resources.Res
 import studio.acmenra.control.core.ui.generated.resources.company_switcher_all_vendor
 import studio.acmenra.control.core.ui.generated.resources.company_switcher_global_users
 import studio.acmenra.control.core.ui.theme.AmberDimens
+import studio.acmenra.control.feature.statistics.StatisticsRepository
 import studio.acmenra.control.navigation.components.CompanySelectionDialog
 import studio.acmenra.control.navigation.components.DesktopCompanySelector
 import studio.acmenra.control.navigation.components.MobileCompanyIconButton
@@ -66,6 +69,7 @@ fun AppScaffold(
 
     val globalState by observeGlobalAccessUseCase().collectAsState()
     val tenantState by observeTenantContextUseCase().collectAsState()
+    val statisticsRepository: StatisticsRepository = koinInject()
 
     val isLoginDestination = destination?.hasRoute<LoginRoute>() == true
     val showNavigation =
@@ -87,6 +91,33 @@ fun AppScaffold(
         }
 
         val globalContext = (globalState as? GlobalAccessState.Ready)?.context
+        val isStatistics = destination.hasRoute<StatisticsRoute>()
+        var reportCompanies by remember(globalContext, tenantState) { mutableStateOf(emptySet<String>()) }
+        LaunchedEffect(globalContext, tenantState) {
+            if (globalContext != null) {
+                try {
+                    reportCompanies =
+                        statisticsRepository
+                            .catalog()
+                            .companies
+                            .map { it.id }
+                            .toSet()
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    reportCompanies = emptySet()
+                }
+            }
+        }
+        val openAllStatistics: (() -> Unit)? =
+            if (reportCompanies.isNotEmpty()) {
+                {
+                    isCompanyDialogOpen = false
+                    navController.navigateToRoot(StatisticsRoute())
+                }
+            } else {
+                null
+            }
         val routeCompanyId =
             when {
                 destination.hasRoute<CompanyEntryRoute>() ->
@@ -98,8 +129,14 @@ fun AppScaffold(
                 destination.hasRoute<DevicesRoute>() ->
                     runCatching { backStackEntry?.toRoute<DevicesRoute>()?.companyId }.getOrNull()
 
+                destination.hasRoute<AuditRoute>() ->
+                    runCatching { backStackEntry?.toRoute<AuditRoute>()?.companyId }.getOrNull()
+
                 destination.hasRoute<CompanyUsersRoute>() ->
                     runCatching { backStackEntry?.toRoute<CompanyUsersRoute>()?.companyId }.getOrNull()
+
+                isStatistics ->
+                    runCatching { backStackEntry?.toRoute<StatisticsRoute>()?.initialCompany }.getOrNull()
 
                 else -> null
             }
@@ -115,7 +152,19 @@ fun AppScaffold(
                 )
             }
 
-        val currentDestinationItem = uiState.visibleItems.firstOrNull { it.isSelected(destination) }
+        val statisticsCompanyId = uiState.effectiveCompanyId?.takeIf { !uiState.isVendorMode && it in reportCompanies }
+        val visibleItems =
+            if (isStatistics || statisticsCompanyId != null || uiState.isVendorMode && reportCompanies.isNotEmpty()) {
+                uiState.visibleItems + AppNavigationItem.Statistics
+            } else {
+                uiState.visibleItems
+            }
+
+        fun navigate(item: AppNavigationItem) {
+            val company = if (item == AppNavigationItem.Statistics) statisticsCompanyId else uiState.effectiveCompanyId
+            item.navigate(navController, companyId = company)
+        }
+        val currentDestinationItem = visibleItems.firstOrNull { it.isSelected(destination) }
         val defaultTitle =
             when {
                 uiState.isOnVendorDashboard -> stringResource(Res.string.company_switcher_all_vendor)
@@ -139,15 +188,15 @@ fun AppScaffold(
 
             if (isDesktopOrTablet) {
                 Row(modifier = Modifier.fillMaxSize()) {
-                    if (uiState.visibleItems.isNotEmpty()) {
+                    if (visibleItems.isNotEmpty()) {
                         AmberNavigationRail {
-                            uiState.visibleItems.forEach { item ->
+                            visibleItems.forEach { item ->
                                 val selected = item.isSelected(destination)
                                 AmberNavigationRailItem(
                                     selected = selected,
                                     onClick = {
                                         if (!selected) {
-                                            item.navigate(navController, companyId = uiState.effectiveCompanyId)
+                                            navigate(item)
                                         }
                                     },
                                     icon = {
@@ -198,7 +247,10 @@ fun AppScaffold(
                                             isGlobalUsersSelected = uiState.isOnGlobalUsers,
                                             onSelectCompany = { companyId ->
                                                 if (companyId != effectiveSelectedCompanyId) {
-                                                    navController.navigateToCompanyEntry(companyId)
+                                                    navController.navigateToCompanyEntry(
+                                                        companyId,
+                                                        preferAudit = destination.hasRoute<AuditRoute>(),
+                                                    )
                                                 }
                                             },
                                             onSelectAllCompanies = {
@@ -207,6 +259,7 @@ fun AppScaffold(
                                             onSelectGlobalUsers = {
                                                 navController.navigateToGlobalUsers()
                                             },
+                                            onOpenStatistics = openAllStatistics,
                                             onOpenFullDialog = {
                                                 isCompanyDialogOpen = true
                                             },
@@ -244,7 +297,9 @@ fun AppScaffold(
                             actions = topBarState.actions,
                             desktopCompanyBox = null,
                             mobileCompanyAction =
-                                if (globalContext != null && uiState.canSwitch) {
+                                if (globalContext != null &&
+                                    (uiState.canSwitch || openAllStatistics != null)
+                                ) {
                                     {
                                         MobileCompanyIconButton(
                                             companyName = displayCompanyName,
@@ -258,15 +313,15 @@ fun AppScaffold(
                         )
                     },
                     bottomBar = {
-                        if (uiState.visibleItems.isNotEmpty()) {
+                        if (visibleItems.isNotEmpty()) {
                             AmberNavigationBar {
-                                uiState.visibleItems.forEach { item ->
+                                visibleItems.forEach { item ->
                                     val selected = item.isSelected(destination)
                                     AmberNavigationBarItem(
                                         selected = selected,
                                         onClick = {
                                             if (!selected) {
-                                                item.navigate(navController, companyId = uiState.effectiveCompanyId)
+                                                navigate(item)
                                             }
                                         },
                                         icon = {
@@ -321,7 +376,10 @@ fun AppScaffold(
                     onSelectCompany = { companyId ->
                         isCompanyDialogOpen = false
                         if (companyId != effectiveSelectedCompanyId) {
-                            navController.navigateToCompanyEntry(companyId)
+                            navController.navigateToCompanyEntry(
+                                companyId,
+                                preferAudit = destination.hasRoute<AuditRoute>(),
+                            )
                         }
                     },
                     onSelectAllCompanies = {
@@ -332,6 +390,7 @@ fun AppScaffold(
                         isCompanyDialogOpen = false
                         navController.navigateToGlobalUsers()
                     },
+                    onOpenStatistics = openAllStatistics,
                     onDismiss = { isCompanyDialogOpen = false },
                 )
             }

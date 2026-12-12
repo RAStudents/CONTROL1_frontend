@@ -12,15 +12,19 @@ import studio.acmenra.control.core.access.domain.model.GlobalUserContext
 import studio.acmenra.control.core.access.domain.model.RoutePermissionRequirement
 import studio.acmenra.control.core.access.domain.model.TenantPermission
 import studio.acmenra.control.core.ui.generated.resources.Res
+import studio.acmenra.control.core.ui.generated.resources.ic_bar_chart
 import studio.acmenra.control.core.ui.generated.resources.ic_company
+import studio.acmenra.control.core.ui.generated.resources.ic_lock
 import studio.acmenra.control.core.ui.generated.resources.ic_nav_devices
 import studio.acmenra.control.core.ui.generated.resources.ic_nav_events
 import studio.acmenra.control.core.ui.generated.resources.ic_nav_users
+import studio.acmenra.control.core.ui.generated.resources.nav_item_audit
 import studio.acmenra.control.core.ui.generated.resources.nav_item_companies_dashboard
 import studio.acmenra.control.core.ui.generated.resources.nav_item_company_users
 import studio.acmenra.control.core.ui.generated.resources.nav_item_devices
 import studio.acmenra.control.core.ui.generated.resources.nav_item_events
 import studio.acmenra.control.core.ui.generated.resources.nav_item_global_users
+import studio.acmenra.control.core.ui.generated.resources.nav_item_statistics
 
 sealed interface AppNavigationItem {
     val labelRes: StringResource
@@ -84,6 +88,37 @@ sealed interface AppNavigationItem {
         }
     }
 
+    data object Statistics : AppNavigationItem {
+        override val labelRes: StringResource = Res.string.nav_item_statistics
+        override val iconRes: DrawableResource = Res.drawable.ic_bar_chart
+
+        override fun isSelected(destination: NavDestination?): Boolean =
+            destination?.hasRoute<StatisticsRoute>() == true
+
+        override fun navigate(
+            navController: NavController,
+            companyId: String?,
+        ) {
+            navController.navigateToRoot(StatisticsRoute(companyId))
+        }
+    }
+
+    data object Audit : AppNavigationItem {
+        override val labelRes: StringResource = Res.string.nav_item_audit
+        override val iconRes: DrawableResource = Res.drawable.ic_lock
+        override val requiredPermission: RoutePermissionRequirement =
+            RoutePermissionRequirement.Tenant(TenantPermission.AUDIT_READ)
+
+        override fun isSelected(destination: NavDestination?): Boolean = destination?.hasRoute<AuditRoute>() == true
+
+        override fun navigate(
+            navController: NavController,
+            companyId: String?,
+        ) {
+            navController.navigateToAudit(companyId)
+        }
+    }
+
     data object CompaniesDashboard : AppNavigationItem {
         override val labelRes: StringResource = Res.string.nav_item_companies_dashboard
         override val iconRes: DrawableResource = Res.drawable.ic_company
@@ -119,7 +154,7 @@ sealed interface AppNavigationItem {
     }
 
     companion object {
-        val DEFAULT_ITEMS: List<AppNavigationItem> by lazy { listOf(Events, Devices, CompanyUsers) }
+        val DEFAULT_ITEMS: List<AppNavigationItem> by lazy { listOf(Events, Devices, CompanyUsers, Audit) }
         val VENDOR_ITEMS: List<AppNavigationItem> by lazy { listOf(CompaniesDashboard, GlobalUsers) }
 
         fun filterVisibleNavigationItems(
@@ -138,6 +173,7 @@ sealed interface AppNavigationItem {
                         globalContext != null && globalPerm.isSatisfiedBy(globalContext.globalPermissions)
                     perm == null -> true
                     authorizedContext != null -> perm.isSatisfiedBy(authorizedContext)
+                    item == Audit -> false
                     globalContext != null && TenantAccessResolver.canBrowseAll(globalContext) ->
                         !effectiveCompanyId.isNullOrBlank()
                     else -> false

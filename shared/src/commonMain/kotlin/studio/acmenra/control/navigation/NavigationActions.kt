@@ -27,6 +27,10 @@ internal fun resolveAuthenticatedRouteFromHash(urlHash: String?): AppRoute {
             CompanyUsersRoute(companyId = company, userId = userId)
         }
 
+        StatisticsRouteCodec.isStatisticsHash(urlHash) -> StatisticsRoute(StatisticsRouteCodec.decode(urlHash))
+
+        AuditQueryRouteCodec.isAuditHash(urlHash) -> AuditRoute(AuditQueryRouteCodec.decodeHash(urlHash))
+
         isCompaniesDashboardHash(urlHash) -> {
             CompaniesDashboardRoute
         }
@@ -48,14 +52,19 @@ internal fun resolveAuthenticatedRouteFromHash(urlHash: String?): AppRoute {
 internal fun resolveCompanyEntryRoute(
     companyId: String,
     effectiveTenantPermissions: Set<TenantPermission>,
+    preferAudit: Boolean = false,
 ): AppRoute? =
     when {
+        preferAudit && TenantPermission.AUDIT_READ in effectiveTenantPermissions -> AuditRoute(companyId)
         TenantPermission.EVENTS_READ in effectiveTenantPermissions ->
             EventsRoute(companyId = companyId)
         TenantPermission.DEVICES_READ in effectiveTenantPermissions ->
             DevicesRoute(companyId = companyId)
         TenantPermission.USERS_READ in effectiveTenantPermissions ->
             CompanyUsersRoute(companyId = companyId)
+        TenantPermission.AUDIT_READ in effectiveTenantPermissions ->
+            AuditRoute(companyId = companyId)
+        TenantPermission.REPORTS_READ in effectiveTenantPermissions -> StatisticsRoute(companyId)
         else -> null
     }
 
@@ -68,8 +77,11 @@ fun NavController.navigateToLogin() {
     }
 }
 
-fun NavController.navigateToCompanyEntry(companyId: String? = null) {
-    navigate(CompanyEntryRoute(companyId = companyId)) {
+fun NavController.navigateToCompanyEntry(
+    companyId: String? = null,
+    preferAudit: Boolean = false,
+) {
+    navigate(CompanyEntryRoute(companyId = companyId, preferAudit = preferAudit)) {
         popUpTo(graph.id) {
             inclusive = true
         }
@@ -130,3 +142,5 @@ fun NavController.navigateToGlobalUsers(userId: String? = null) {
         launchSingleTop = true
     }
 }
+
+fun NavController.navigateToAudit(companyId: String? = null) = navigateToRoot(AuditRoute(companyId))

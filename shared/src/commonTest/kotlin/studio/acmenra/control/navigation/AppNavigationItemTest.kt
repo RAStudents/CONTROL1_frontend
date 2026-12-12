@@ -58,11 +58,27 @@ class AppNavigationItemTest {
 
     @Test
     fun testDefaultItemsContainEvents() {
-        assertEquals(3, AppNavigationItem.DEFAULT_ITEMS.size)
+        assertEquals(4, AppNavigationItem.DEFAULT_ITEMS.size)
         assertEquals(
-            listOf(AppNavigationItem.Events, AppNavigationItem.Devices, AppNavigationItem.CompanyUsers),
+            listOf(
+                AppNavigationItem.Events,
+                AppNavigationItem.Devices,
+                AppNavigationItem.CompanyUsers,
+                AppNavigationItem.Audit,
+            ),
             AppNavigationItem.DEFAULT_ITEMS,
         )
+    }
+
+    @Test
+    fun auditVisibilityRequiresAnAuthorizedCompanyWithAuditRead() {
+        val items = listOf(AppNavigationItem.Audit)
+        val auditContext = createAuthorizedContext(setOf(TenantPermission.AUDIT_READ))
+        assertEquals(items, AppNavigationItem.filterVisibleNavigationItems(items, auditContext))
+        assertTrue(AppNavigationItem.filterVisibleNavigationItems(items, createAuthorizedContext()).isEmpty())
+
+        val vendor = createGlobalContext(canBrowseAllCompanies = true)
+        assertTrue(AppNavigationItem.filterVisibleNavigationItems(items, null, vendor).isEmpty())
     }
 
     @Test

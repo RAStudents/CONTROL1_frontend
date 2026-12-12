@@ -2,6 +2,7 @@ package studio.acmenra.control.di
 
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import org.koin.core.KoinApplication
 import org.koin.core.parameter.parametersOf
 import org.koin.core.qualifier.named
@@ -23,6 +24,14 @@ import studio.acmenra.control.core.network.auth.TokenStorage
 import studio.acmenra.control.core.network.client.ApiConfig
 import studio.acmenra.control.core.network.model.TokenPair
 import studio.acmenra.control.core.ui.notice.ConnectivityMonitor
+import studio.acmenra.control.feature.audit.domain.AuditCalendar
+import studio.acmenra.control.feature.audit.domain.AuditDetails
+import studio.acmenra.control.feature.audit.domain.AuditOptionKind
+import studio.acmenra.control.feature.audit.domain.AuditOptions
+import studio.acmenra.control.feature.audit.domain.AuditPage
+import studio.acmenra.control.feature.audit.domain.AuditQuery
+import studio.acmenra.control.feature.audit.domain.AuditRepository
+import studio.acmenra.control.feature.audit.domain.AuditResult
 import studio.acmenra.control.feature.auth.presentation.LoginViewModel
 import studio.acmenra.control.feature.companies.presentation.CompaniesDashboardViewModel
 import studio.acmenra.control.feature.events.presentation.EventsViewModel
@@ -31,6 +40,8 @@ import studio.acmenra.control.feature.users.presentation.global.GlobalUsersViewM
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
@@ -213,6 +224,39 @@ class DiTest {
             mockKoin.close()
         }
     }
+
+    @Test
+    fun testMockAuditAppModuleServesJournalWithoutAnHttpClient() =
+        runTest {
+            val mockApp = koinApplication { modules(createAppModule(useMockAudit = true)) }
+            try {
+                val repository: AuditRepository = mockApp.koin.get()
+                val calendar: AuditCalendar = mockApp.koin.get()
+                val query = AuditQuery(period = calendar.period())
+                val first = assertIs<AuditResult.Success<AuditPage>>(repository.events("company", query)).data
+                val cursor = assertNotNull(first.nextCursor)
+                val second = assertIs<AuditResult.Success<AuditPage>>(repository.events("company", query, cursor)).data
+                assertTrue(second.items.isNotEmpty())
+                assertTrue(first.items.intersect(second.items.toSet()).isEmpty())
+
+                val devices =
+                    assertIs<AuditResult.Success<AuditOptions>>(
+                        repository.options("company", AuditOptionKind.DEVICES, "Edge-12"),
+                    ).data
+                val filteredQuery = query.copy(deviceIds = setOf(devices.items.single().id))
+                val filtered =
+                    assertIs<AuditResult.Success<AuditPage>>(repository.events("company", filteredQuery)).data
+                val event = filtered.items.first()
+                val details =
+                    assertIs<AuditResult.Success<AuditDetails>>(
+                        repository.details("company", filteredQuery, event.id),
+                    ).data
+                assertEquals(event, details.event)
+                assertEquals("Edge-12", event.actor?.name)
+            } finally {
+                mockApp.close()
+            }
+        }
 
     @Test
     fun testInvalidationListenerRegisteredWithoutExplicitRequest() {

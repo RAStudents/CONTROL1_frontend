@@ -27,6 +27,7 @@ import studio.acmenra.control.core.access.domain.model.GlobalPermissionRequireme
 import studio.acmenra.control.core.access.domain.model.RoutePermissionRequirement
 import studio.acmenra.control.core.access.domain.model.TenantPermission
 import studio.acmenra.control.core.access.domain.usecase.ObserveGlobalAccessUseCase
+import studio.acmenra.control.core.access.domain.usecase.ObserveTenantContextUseCase
 import studio.acmenra.control.core.access.domain.usecase.RefreshTenantUseCase
 import studio.acmenra.control.core.network.auth.SessionManager
 import studio.acmenra.control.core.network.auth.SessionState
@@ -34,8 +35,12 @@ import studio.acmenra.control.feature.auth.presentation.LoginRouteContent
 import studio.acmenra.control.feature.companies.presentation.CompaniesDashboardRouteContent
 import studio.acmenra.control.feature.devices.presentation.DevicesRouteContent
 import studio.acmenra.control.feature.events.domain.model.EventsAccessCapabilities
+import studio.acmenra.control.feature.events.domain.model.EventsFilter
+import studio.acmenra.control.feature.events.domain.model.EventsQuery
 import studio.acmenra.control.feature.events.domain.model.EventsQueryRouteCodec
 import studio.acmenra.control.feature.events.presentation.EventsRouteContent
+import studio.acmenra.control.feature.statistics.StatisticsRepository
+import studio.acmenra.control.feature.statistics.StatisticsScreen
 import studio.acmenra.control.feature.users.presentation.company.CompanyUsersRouteContent
 import studio.acmenra.control.feature.users.presentation.global.GlobalUsersRouteContent
 import studio.acmenra.control.navigation.components.CompanySelectionDialog
@@ -111,6 +116,7 @@ fun AppNavHost(
                         resolveCompanyEntryRoute(
                             companyId = tenantContext.companyId,
                             effectiveTenantPermissions = tenantContext.effectiveTenantPermissions,
+                            preferAudit = route.preferAudit,
                         )
                     if (targetRoute != null) {
                         LaunchedEffect(tenantContext.companyId, targetRoute) {
@@ -184,6 +190,36 @@ fun AppNavHost(
             }
         }
 
+        composable<StatisticsRoute> { entry ->
+            if (sessionState == SessionState.Authenticated) {
+                val route = entry.toRoute<StatisticsRoute>()
+                val observeGlobal: ObserveGlobalAccessUseCase = koinInject()
+                val observeTenant: ObserveTenantContextUseCase = koinInject()
+                val globalState by observeGlobal().collectAsState()
+                val tenantState by observeTenant().collectAsState()
+                val accessContext = (globalState as? GlobalAccessState.Ready)?.context
+                if (accessContext != null) {
+                    StatisticsScreen(
+                        repository = koinInject<StatisticsRepository>(),
+                        initialCompany = route.initialCompany,
+                        accessRevision = tenantState to accessContext,
+                        onOpenEvent = { event ->
+                            val hash =
+                                EventsQueryRouteCodec.encodeHash(
+                                    event.companyId,
+                                    EventsQuery(filter = EventsFilter(searchId = event.id)),
+                                )
+                            navController.navigate(
+                                EventsRoute(companyId = event.companyId, queryHash = hash, initialEventId = event.id),
+                            )
+                        },
+                    )
+                } else {
+                    LoadingPlaceholder(Modifier.fillMaxSize())
+                }
+            }
+        }
+
         composable<EventsRoute>(
             enterTransition = { EnterTransition.None },
             exitTransition = { ExitTransition.None },
@@ -213,6 +249,7 @@ fun AppNavHost(
 
             val effectiveQueryHash =
                 when {
+                    route.initialEventId != null && validRouteHash != null -> validRouteHash
                     rawUrlHash != null && isCompanyMatching -> rawUrlHash
                     validRouteHash != null -> validRouteHash
                     else -> null
@@ -264,6 +301,7 @@ fun AppNavHost(
                         companyId = tenantContext.companyId,
                         accessCapabilities = accessCapabilities,
                         queryHash = effectiveQueryHash,
+                        initialEventId = route.initialEventId,
                         onQueryHashChanged = { newHash ->
                             if (onUpdateUrlHash != null) {
                                 onUpdateUrlHash(tenantContext.companyId, newHash)
@@ -319,6 +357,20 @@ fun AppNavHost(
 
                     DevicesRouteContent(companyId = tenantContext.companyId)
                 }
+            } else {
+                LoadingPlaceholder(modifier = Modifier.fillMaxSize())
+            }
+        }
+
+        composable<AuditRoute> { entry ->
+            if (sessionState == SessionState.Authenticated) {
+                val route = entry.toRoute<AuditRoute>()
+                AuditDestination(
+                    requestedCompanyId = route.companyId ?: AuditQueryRouteCodec.decodeHash(urlHash),
+                    navController = navController,
+                    owner = entry,
+                    onUpdateUrlHash = onUpdateUrlHash,
+                )
             } else {
                 LoadingPlaceholder(modifier = Modifier.fillMaxSize())
             }
